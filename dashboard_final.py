@@ -39,6 +39,10 @@ st.set_page_config(
     layout="wide"
 )
 
+if os.getenv("DASHBOARD_VISUAL_PREVIEW") == "1":
+    from visual_theme import apply_theme
+    apply_theme()
+
 # ==============================
 # Configuração da API
 # ==============================
