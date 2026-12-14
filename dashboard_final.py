@@ -1440,9 +1440,10 @@ with (overview_tab if PREVIEW_MODE else nullcontext()):
                     else 0
                 )
 
-                st.subheader(
-                    "📊 BUG Interno vs Total de Bugs"
-                )
+                if not PREVIEW_MODE:
+                    st.subheader(
+                        "📊 BUG Interno vs Total de Bugs"
+                    )
 
                 df_comp_interno = (
                     pd.DataFrame({
@@ -1486,20 +1487,27 @@ with (overview_tab if PREVIEW_MODE else nullcontext()):
                     use_container_width=True
                 )
 
-                st.metric(
-                    "BUG Interno (%)",
-                    f"{percentual_interno}%"
-                )
+                if PREVIEW_MODE:
+                    st.markdown(
+                        '<div class="dash-chart-summary">'
+                        f'<strong>{percentual_interno}%</strong>'
+                        f'<span>BUG interno · {int(total_interno)} de {total_itens} bugs</span>'
+                        '</div>', unsafe_allow_html=True
+                    )
+                else:
+                    st.metric(
+                        "BUG Interno (%)",
+                        f"{percentual_interno}%"
+                    )
 
-                st.info(
-                    f"Do total de itens "
-                    f"{total_itens}, "
-                    f"{int(total_interno)} "
-                    f"são BUGS captados "
-                    f"internamente "
-                    f"({percentual_interno}%)."
-                )
-
+                    st.info(
+                        f"Do total de itens "
+                        f"{total_itens}, "
+                        f"{int(total_interno)} "
+                        f"são BUGS captados "
+                        f"internamente "
+                        f"({percentual_interno}%)."
+                    )
 
     # ==============================
     # Top N Componentes
@@ -1527,6 +1535,9 @@ with (overview_tab if PREVIEW_MODE else nullcontext()):
         fig_comp.update_layout(
             template="plotly_white"
         )
+
+        if PREVIEW_MODE:
+            fig_comp.update_layout(title=None)
 
         dashboard_chart(
             fig_comp,
