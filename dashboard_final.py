@@ -40,7 +40,7 @@ st.set_page_config(
     layout="wide"
 )
 
-PREVIEW_MODE = os.getenv("DASHBOARD_VISUAL_PREVIEW") == "1"
+PREVIEW_MODE = os.getenv("DASHBOARD_VISUAL_PREVIEW", "1") == "1"
 if PREVIEW_MODE:
     from visual_theme import apply_theme, render_hero, render_section, style_chart
     apply_theme()
