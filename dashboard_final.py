@@ -6,6 +6,7 @@ import openai
 from openai import OpenAI
 from datetime import date, timedelta
 import re
+import os
 
 # ==============================
 # Constantes
@@ -38,7 +39,14 @@ st.set_page_config(
 # ==============================
 # Configuração da API
 # ==============================
-openai.api_key = st.secrets.get("OPENAI_API_KEY", "")
+def obter_chave_openai():
+    try:
+        return st.secrets.get("OPENAI_API_KEY", os.getenv("OPENAI_API_KEY", ""))
+    except FileNotFoundError:
+        return os.getenv("OPENAI_API_KEY", "")
+
+
+openai.api_key = obter_chave_openai()
 
 # ==============================
 # Funções utilitárias
@@ -2608,10 +2616,7 @@ def gerar_analise_ia(
             "Sem dados para análise IA."
         )
 
-    api_key = st.secrets.get(
-        "OPENAI_API_KEY",
-        ""
-    )
+    api_key = obter_chave_openai()
 
     if not api_key:
 
