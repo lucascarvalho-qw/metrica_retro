@@ -98,11 +98,14 @@ hr { border-color: var(--line) !important; }
 .dash-section-mark { height: 28px; width: 5px; border-radius: 5px; background: #18a99d; }
 .dash-section h2 { margin: 0 !important; font-size: clamp(1.15rem, 1.8vw, 1.5rem) !important; }
 [data-testid="stMetric"] { min-height: 132px; border: 0; border-top: 4px solid #1db1a4; border-radius: 16px;
-  box-shadow: 0 8px 24px rgba(17,43,66,.07); padding: 1.15rem 1.3rem; }
+  box-shadow: 0 8px 24px rgba(17,43,66,.07); padding: 1.15rem 1.3rem;
+  display: flex; flex-direction: column; justify-content: space-between; }
 [data-testid="stMetricLabel"] p { font-size: .78rem; font-weight: 800; letter-spacing: .03em; color: #607487; }
 [data-testid="stMetricValue"] { font-size: clamp(1.75rem, 2.7vw, 2.6rem); }
 [data-testid="stPlotlyChart"], [data-testid="stDataFrame"] { border: 0; border-radius: 17px;
-  padding: .9rem 1rem; box-shadow: 0 8px 26px rgba(17,43,66,.07); }
+  padding: .35rem .55rem; box-shadow: 0 8px 26px rgba(17,43,66,.07); }
+[data-testid="stPlotlyChart"] svg text { fill: #263b50; }
+[data-testid="stPlotlyChart"] .modebar { opacity: .72; }
 [data-testid="stSidebar"] { background: #0c2134; }
 [data-testid="stSidebar"] [data-testid="stFileUploader"] { background: #16334b; border-color: #46657c; }
 [data-testid="stSidebar"] .stButton button { background: #26b5a6; border: 0; color: #092a38; }
@@ -112,3 +115,13 @@ hr { border-color: var(--line) !important; }
   .dash-hero-count { text-align: left; }
   .dash-hero-source { max-width: 100%; overflow-wrap: anywhere; }
 }
+
+/* Texto e controles legíveis nos dois temas do navegador. */
+[data-testid="stMain"] p, [data-testid="stMain"] label,
+[data-testid="stMain"] [data-testid="stWidgetLabel"] { color: #33465b; }
+[data-testid="stMain"] [data-testid="stMetricValue"] { color: #142c44; }
+[data-testid="stSidebar"] [data-baseweb="select"] input,
+[data-testid="stSidebar"] [data-baseweb="input"] input { color: #f8fbff !important; }
+[data-testid="stSidebar"] [data-testid="stFileUploader"] button { color: #142c44; background: #e8f6f3; }
+[data-testid="stTabs"] [role="tablist"] { border-bottom: 1px solid #c7d7e4; gap: .4rem; }
+[data-testid="stTabs"] button[role="tab"] { font-weight: 700; padding: .8rem 1.25rem; }
