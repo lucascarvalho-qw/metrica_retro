@@ -2,6 +2,8 @@
 
 Esta aplicação é Streamlit e executa Python no servidor. A publicação deve usar o arquivo `dashboard_final.py` como ponto de entrada. Cada pessoa pode enviar sua própria planilha `.xlsx` pela interface; o repositório não precisa conter dados reais.
 
+O upload vale apenas para a sessão da pessoa que está usando a dashboard. Ao encerrar a sessão, um novo acesso precisa enviar a planilha novamente. A apresentação pode ser feita por uma pessoa às demais, sem armazenamento compartilhado.
+
 ## Preparação
 
 1. O repositório [lucascarvalho-qw/metrica_retro](https://github.com/lucascarvalho-qw/metrica_retro) está privado e não contém planilhas na versão atual. As planilhas enviadas antes permanecem no histórico do Git. Não torne o repositório público novamente sem revisar esse histórico.
