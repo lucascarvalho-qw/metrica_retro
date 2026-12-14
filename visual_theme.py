@@ -47,13 +47,14 @@ def style_chart(fig):
         plot_bgcolor="#ffffff",
         font={"family": "DM Sans, sans-serif", "color": "#263b50"},
         title_font={"family": "Manrope, sans-serif", "size": 16, "color": "#182c43"},
-        margin={"l": 34, "r": 30, "t": 48, "b": 75 if pie_chart else 38},
+        margin={"l": 28, "r": 28, "t": 42, "b": 58 if pie_chart else 30},
         colorway=["#7147dc", "#9b6df0", "#3b7fd5", "#ed9a68", "#db618c"],
         legend={"bgcolor": "#ffffff", "orientation": "h" if pie_chart else "v",
-                "x": 0, "y": -.18 if pie_chart else 1},
-        height=355 if pie_chart else 410,
+                "x": 0, "y": -.12 if pie_chart else 1},
+        height=320 if pie_chart else 360,
         autosize=True,
     )
     if pie_chart:
-        fig.update_traces(textinfo="percent", textfont={"color": "#152b42", "size": 13},
+        fig.update_traces(textinfo="percent", textposition="outside",
+                          textfont={"color": "#263b50", "size": 13}, automargin=True,
                           selector={"type": "pie"})
