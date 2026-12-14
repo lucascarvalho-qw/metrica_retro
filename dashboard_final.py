@@ -7,6 +7,9 @@ from openai import OpenAI
 from datetime import date, timedelta
 import re
 import os
+import requests
+
+GOOGLE_SHEET_ID = "1B5L-N9Cw3YmlpTQMqY3TpB8kXVLIE2ITo5jEKLaFsxY"
 
 # ==============================
 # Constantes
@@ -54,6 +57,20 @@ openai.api_key = obter_chave_openai()
 @st.cache_data
 def carregar_excel(file):
     return pd.read_excel(file)
+
+
+def carregar_planilha_drive():
+    """Lê a aba pública como CSV uma vez por sessão."""
+    url = f"https://docs.google.com/spreadsheets/d/{GOOGLE_SHEET_ID}/export"
+    response = requests.get(url, params={"format": "csv", "gid": 0}, timeout=30)
+    response.raise_for_status()
+    if "html" in response.headers.get("Content-Type", "").lower():
+        raise ValueError("O Google retornou uma página de login em vez da planilha.")
+    df = pd.read_csv(BytesIO(response.content), dtype=str, keep_default_na=False)
+    colunas = list(df.columns[:10])
+    if len(colunas) != 10 or colunas[:2] != ["Tipo de item", "Chave"] or colunas[-2:] != ["BUG Interno", "BUG"]:
+        raise ValueError("As colunas da planilha do Drive foram alteradas.")
+    return df.iloc[:, :10]
 
 
 def _normalizar_colunas(df: pd.DataFrame) -> pd.DataFrame:
@@ -1102,7 +1119,20 @@ uploaded_file = (
     )
 )
 
-if uploaded_file is not None:
+if st.button("Atualizar dados do Drive"):
+    st.session_state.pop("dados_drive", None)
+
+if uploaded_file is None and "dados_drive" not in st.session_state:
+    try:
+        st.session_state["dados_drive"] = carregar_planilha_drive()
+    except Exception as erro:
+        st.warning(f"Não foi possível carregar a planilha do Drive: {erro}")
+
+if uploaded_file is None and "dados_drive" in st.session_state:
+    df = normalizar_dados(st.session_state["dados_drive"].copy())
+    st.title("Dashboard Retrospective: Dados para Retro (Drive)")
+
+elif uploaded_file is not None:
 
     df = carregar_excel(
         uploaded_file
