@@ -39,9 +39,30 @@ st.set_page_config(
     layout="wide"
 )
 
-if os.getenv("DASHBOARD_VISUAL_PREVIEW") == "1":
-    from visual_theme import apply_theme
+PREVIEW_MODE = os.getenv("DASHBOARD_VISUAL_PREVIEW") == "1"
+if PREVIEW_MODE:
+    from visual_theme import apply_theme, render_hero, render_section, style_chart
     apply_theme()
+
+
+def section_title(text):
+    if PREVIEW_MODE:
+        render_section(text)
+    else:
+        st.header(text)
+
+
+def dashboard_title(text):
+    if PREVIEW_MODE:
+        render_hero(text, len(globals().get("df", [])))
+    else:
+        st.title(text)
+
+
+def dashboard_chart(fig, **kwargs):
+    if PREVIEW_MODE:
+        style_chart(fig)
+    st.plotly_chart(fig, **kwargs)
 
 # ==============================
 # Configuração da API
@@ -773,7 +794,7 @@ def plotar_metricas(
     show_bug_only: bool
 ):
 
-    st.header("📊 Visão Geral")
+    section_title("📊 Visão Geral")
 
     df_bug = (
 
@@ -797,7 +818,7 @@ def plotar_metricas(
             col4,
             col5,
             col6
-        ) = st.columns(6)
+        ) = ([*st.columns(3), *st.columns(3)] if PREVIEW_MODE else st.columns(6))
 
         # Total
         col1.metric(
@@ -999,7 +1020,7 @@ def exportar_dados(
     df: pd.DataFrame
 ):
 
-    st.header(
+    section_title(
         "📋 Itens Filtrados (Detalhes)"
     )
 
@@ -1117,13 +1138,13 @@ def exportar_dados(
 # Upload de arquivo ou dataset exemplo
 # ==============================
 uploaded_file = (
-    st.file_uploader(
+    (st.sidebar if PREVIEW_MODE else st).file_uploader(
         "📂 Escolha um arquivo Excel",
         type=["xlsx"]
     )
 )
 
-if st.button("Atualizar dados do Drive"):
+if (st.sidebar if PREVIEW_MODE else st).button("Atualizar dados do Drive"):
     st.session_state.pop("dados_drive", None)
 
 if uploaded_file is None and "dados_drive" not in st.session_state:
@@ -1134,7 +1155,7 @@ if uploaded_file is None and "dados_drive" not in st.session_state:
 
 if uploaded_file is None and "dados_drive" in st.session_state:
     df = normalizar_dados(st.session_state["dados_drive"].copy())
-    st.title("Dashboard Retrospective: Dados para Retro (Drive)")
+    dashboard_title("Dashboard Retrospective: Dados para Retro (Drive)")
 
 elif uploaded_file is not None:
 
@@ -1146,7 +1167,7 @@ elif uploaded_file is not None:
         df
     )
 
-    st.title(
+    dashboard_title(
         f"🐛 Dashboard Retrospective: "
         f"{uploaded_file.name}"
     )
@@ -1229,7 +1250,7 @@ else:
         df
     )
 
-    st.title(
+    dashboard_title(
         "🐛 Dashboard: Dataset de Exemplo"
     )
 
@@ -1385,7 +1406,7 @@ if show_bug_only:
                 template="plotly_white"
             )
 
-            st.plotly_chart(
+            dashboard_chart(
                 fig_simulado,
                 use_container_width=True
             )
@@ -1464,7 +1485,7 @@ if show_bug_only:
                 template="plotly_white"
             )
 
-            st.plotly_chart(
+            dashboard_chart(
                 fig_interno,
                 use_container_width=True
             )
@@ -1487,7 +1508,7 @@ if show_bug_only:
 # ==============================
 # Top N Componentes
 # ==============================
-st.header(
+section_title(
     f"📊 Top {top_n} Componentes "
     f"que mais apresentaram problemas"
 )
@@ -1511,7 +1532,7 @@ if not df_comp.empty:
         template="plotly_white"
     )
 
-    st.plotly_chart(
+    dashboard_chart(
         fig_comp,
         use_container_width=True
     )
@@ -1551,7 +1572,7 @@ if (
         template="plotly_white"
     )
 
-    st.plotly_chart(
+    dashboard_chart(
         fig_evol,
         use_container_width=True
     )
@@ -1658,7 +1679,7 @@ if (
             template="plotly_white"
         )
 
-        st.plotly_chart(
+        dashboard_chart(
             fig_percent,
             use_container_width=True
         )
@@ -1682,7 +1703,7 @@ else:
 # ==============================
 # Itens por Sprint
 # ==============================
-st.header(
+section_title(
     "📊 Itens por Sprint (filtrados)"
 )
 
@@ -1724,7 +1745,7 @@ if not df_sprint_count.empty:
         template="plotly_white"
     )
 
-    st.plotly_chart(
+    dashboard_chart(
         fig_sprint,
         use_container_width=True
     )
@@ -1742,7 +1763,7 @@ else:
 # ==============================
 if show_tipo_item_pie:
 
-    st.header(
+    section_title(
         "📈 Itens por Tipo de item"
     )
 
@@ -1761,7 +1782,7 @@ if show_tipo_item_pie:
             template="plotly_white"
         )
 
-        st.plotly_chart(
+        dashboard_chart(
             fig_tipo,
             use_container_width=True
         )
@@ -1784,7 +1805,7 @@ exportar_dados(
 # ==============================
 # Análise IA
 # ==============================
-st.header("🧠 Análise Inteligente para Sprint Retrospective")
+section_title("🧠 Análise Inteligente para Sprint Retrospective")
 
 st.markdown(
     """
