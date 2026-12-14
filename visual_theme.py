@@ -34,12 +34,19 @@ def render_section(title):
 
 
 def style_chart(fig):
+    pie_chart = any(getattr(trace, "type", None) == "pie" for trace in fig.data)
     fig.update_layout(
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="#ffffff",
+        plot_bgcolor="#ffffff",
         font={"family": "DM Sans, sans-serif", "color": "#263b50"},
         title_font={"family": "Manrope, sans-serif", "size": 16, "color": "#182c43"},
-        margin={"l": 25, "r": 24, "t": 64, "b": 35},
+        margin={"l": 34, "r": 30, "t": 48, "b": 75 if pie_chart else 38},
         colorway=["#19ad9e", "#345de3", "#f3a44c", "#7756d9", "#e36d78"],
-        legend={"bgcolor": "rgba(0,0,0,0)"},
+        legend={"bgcolor": "#ffffff", "orientation": "h" if pie_chart else "v",
+                "x": 0, "y": -.18 if pie_chart else 1},
+        height=355 if pie_chart else 410,
+        autosize=True,
     )
+    if pie_chart:
+        fig.update_traces(textinfo="percent", textfont={"color": "#152b42", "size": 13},
+                          selector={"type": "pie"})
