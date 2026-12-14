@@ -20,6 +20,10 @@ python -m pip install -r requirements.txt
 python -m streamlit run dashboard_final.py
 ```
 
+## Prévia do novo visual
+
+Execute `python -m streamlit run dashboard_preview.py` para comparar o novo tema com a aplicação atual. A prévia usa o mesmo processamento e os mesmos dados; apenas o CSS muda. No Streamlit Community Cloud, você também pode criar um segundo app do mesmo repositório com `dashboard_preview.py` como arquivo principal, mantendo o app atual em `dashboard_final.py`.
+
 ## Atenção ao repositório existente
 
 O repositório esteve público enquanto continha planilhas. Torná-lo privado agora restringe novos acessos, mas não desfaz cópias feitas antes. Se a política interna exigir remoção integral do histórico, revise isso com os responsáveis pelos dados.
