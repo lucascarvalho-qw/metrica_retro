@@ -966,7 +966,7 @@ def plotar_metricas_coluna_bug(
     tipo_item_filter
 ):
 
-    if not tipo_item_filter:
+    if tipo_item_filter not in ([TIPO_TAREFA], [TIPO_BUG]):
         return
 
     if COL_BUG not in df.columns:
@@ -1002,19 +1002,10 @@ def plotar_metricas_coluna_bug(
         ).sum()
     )
 
-    col_bug_sim, col_bug_nao = (
-        st.columns(2)
-    )
-
-    col_bug_sim.metric(
-        "🐛 BUG = Sim",
-        total_sim
-    )
-
-    col_bug_nao.metric(
-        "✅ BUG = Não",
-        total_nao
-    )
+    if tipo_item_filter == [TIPO_TAREFA]:
+        st.metric("BUG = Sim", total_sim)
+    else:
+        st.metric("BUG = Não", total_nao)
 
 
 def exportar_dados(
