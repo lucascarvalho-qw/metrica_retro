@@ -154,6 +154,8 @@ hr { border-color: var(--line) !important; }
 }
 .dash-chart-summary strong { color: #38227b; font: 800 1.55rem/1 'Manrope', sans-serif; }
 .dash-chart-summary span { color: #33465b; font-size: .86rem; font-weight: 600; }
+[data-testid="stMain"] .dash-hero p { color: #f0eaff; }
+[data-testid="stMain"] .dash-hero-source { color: #f4efff; }
 
 @media (max-width: 700px) {
   [data-testid="stSidebar"] { min-width: min(340px, 88vw); }
