@@ -132,32 +132,3 @@ hr { border-color: var(--line) !important; }
 [data-testid="stSidebar"] [data-testid="stFileUploader"] button { color: #142c44; background: #e8f6f3; }
 [data-testid="stTabs"] [role="tablist"] { border-bottom: 1px solid #c7d7e4; gap: .4rem; }
 [data-testid="stTabs"] button[role="tab"] { font-weight: 700; padding: .8rem 1.25rem; }
-
-/* Sidebar estreita: manter datas, upload e filtros legíveis. */
-[data-testid="stSidebar"] { min-width: 340px; }
-[data-testid="stSidebar"] [data-testid="stDateInput"] input {
-  min-width: 0; width: 100%; font-size: .84rem; color: #fff !important;
-}
-[data-testid="stSidebar"] [data-testid="stDateInput"] [data-baseweb="input"] {
-  min-width: 0; background: #332761; border: 1px solid #705ba5;
-}
-[data-testid="stSidebar"] [data-testid="stFileUploader"] {
-  background: #332761; border: 1px solid #705ba5;
-}
-[data-testid="stSidebar"] [data-testid="stFileUploader"] * { overflow-wrap: anywhere; }
-
-.dash-chart-summary {
-  display: flex; align-items: center; gap: .9rem; flex-wrap: wrap;
-  min-height: 60px; margin-top: .65rem; padding: .7rem 1rem;
-  border-radius: 14px; border-left: 4px solid #7147dc;
-  background: #fff; box-shadow: 0 8px 26px rgba(17,43,66,.07);
-}
-.dash-chart-summary strong { color: #38227b; font: 800 1.55rem/1 'Manrope', sans-serif; }
-.dash-chart-summary span { color: #33465b; font-size: .86rem; font-weight: 600; }
-[data-testid="stMain"] .dash-hero p { color: #f0eaff; }
-[data-testid="stMain"] .dash-hero-source { color: #f4efff; }
-
-@media (max-width: 700px) {
-  [data-testid="stSidebar"] { min-width: min(340px, 88vw); }
-  [data-testid="stMetric"] { min-height: 112px; }
-}
