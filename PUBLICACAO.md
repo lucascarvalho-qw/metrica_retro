@@ -1,8 +1,8 @@
 # Publicar a dashboard para a equipe
 
-Esta aplicação é Streamlit e executa Python no servidor. A publicação deve usar o arquivo `dashboard_final.py` como ponto de entrada. Cada pessoa pode enviar sua própria planilha `.xlsx` pela interface; o repositório não precisa conter dados reais.
+Esta aplicação é Streamlit e executa Python no servidor. A publicação usa `dashboard_final.py`. Ao abrir uma sessão, a dashboard busca o CSV público da aba `Página1` da planilha "Dados para Retro" no Google Drive. O botão **Atualizar dados do Drive** busca uma nova cópia durante a mesma sessão. O upload manual `.xlsx` continua disponível e substitui os dados do Drive apenas nessa sessão.
 
-O upload vale apenas para a sessão da pessoa que está usando a dashboard. Ao encerrar a sessão, um novo acesso precisa enviar a planilha novamente. A apresentação pode ser feita por uma pessoa às demais, sem armazenamento compartilhado.
+O upload manual vale apenas para a sessão da pessoa que está usando a dashboard. Ao encerrar a sessão, o novo acesso busca os dados do Drive novamente. A apresentação pode ser feita por uma pessoa às demais, sem armazenamento compartilhado no aplicativo.
 
 ## Preparação
 
