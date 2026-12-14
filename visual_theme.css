@@ -66,3 +66,49 @@ hr { border-color: var(--line) !important; }
   [data-testid="stMetric"] { min-height: 105px; padding: .85rem; }
   [data-testid="stMetricValue"] { font-size: 1.55rem; }
 }
+
+/* V2: composição editorial, com hero, seções e painéis em vez de uma lista de widgets. */
+[data-testid="stAppViewContainer"] { background: #edf2f6; }
+[data-testid="stMainBlockContainer"] { max-width: 1540px; padding-top: 1.3rem; }
+[data-testid="stHeader"] { background: #edf2f6; }
+.dash-hero {
+  position: relative; overflow: hidden; color: #fff;
+  padding: clamp(1.5rem, 3vw, 3rem); margin: .1rem 0 2.3rem;
+  border-radius: 24px; background: linear-gradient(115deg, #10223a 0%, #193f56 64%, #176a6d 100%);
+  box-shadow: 0 22px 50px rgba(15, 38, 62, .17);
+}
+.dash-hero:after {
+  content: ''; position: absolute; width: 440px; height: 440px; right: -105px; top: -240px;
+  border: 1px solid rgba(255,255,255,.22); border-radius: 50%;
+  box-shadow: 0 0 0 70px rgba(255,255,255,.035), 0 0 0 150px rgba(255,255,255,.025);
+  pointer-events: none;
+}
+.dash-hero-kicker { color: #7ce6d6; font-size: .7rem; letter-spacing: .22em; font-weight: 800; margin-bottom: 1.15rem; }
+.dash-hero-line { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; position: relative; z-index: 1; }
+.dash-hero h1 { color: #fff !important; font-size: clamp(2.1rem, 4vw, 3.6rem) !important; line-height: 1.05; margin: 0 !important; }
+.dash-hero p { color: #c8d9e3; font-size: 1.02rem; margin: 1rem 0 .3rem; }
+.dash-hero-count { display: flex; flex-direction: column; text-align: right; white-space: nowrap; }
+.dash-hero-count strong { color: #fff; font: 800 clamp(2rem, 3.4vw, 3.2rem)/1 'Manrope',sans-serif; }
+.dash-hero-count span { color: #9ed8d3; font-size: .76rem; text-transform: uppercase; letter-spacing: .13em; margin-top: .45rem; }
+.dash-hero-source { display: inline-flex; align-items: center; gap: .6rem; margin-top: 2rem; padding: .55rem .85rem;
+  border: 1px solid rgba(255,255,255,.18); border-radius: 999px; background: rgba(255,255,255,.09);
+  color: #e1f2f2; font-size: .8rem; font-weight: 700; position: relative; z-index: 1; }
+.dash-pulse { width: 8px; height: 8px; border-radius: 50%; background: #76e5bd; box-shadow: 0 0 0 4px rgba(118,229,189,.13); }
+.dash-section { display: flex; align-items: center; gap: .8rem; margin: 2.1rem 0 .8rem; }
+.dash-section-mark { height: 28px; width: 5px; border-radius: 5px; background: #18a99d; }
+.dash-section h2 { margin: 0 !important; font-size: clamp(1.15rem, 1.8vw, 1.5rem) !important; }
+[data-testid="stMetric"] { min-height: 132px; border: 0; border-top: 4px solid #1db1a4; border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(17,43,66,.07); padding: 1.15rem 1.3rem; }
+[data-testid="stMetricLabel"] p { font-size: .78rem; font-weight: 800; letter-spacing: .03em; color: #607487; }
+[data-testid="stMetricValue"] { font-size: clamp(1.75rem, 2.7vw, 2.6rem); }
+[data-testid="stPlotlyChart"], [data-testid="stDataFrame"] { border: 0; border-radius: 17px;
+  padding: .9rem 1rem; box-shadow: 0 8px 26px rgba(17,43,66,.07); }
+[data-testid="stSidebar"] { background: #0c2134; }
+[data-testid="stSidebar"] [data-testid="stFileUploader"] { background: #16334b; border-color: #46657c; }
+[data-testid="stSidebar"] .stButton button { background: #26b5a6; border: 0; color: #092a38; }
+[data-testid="stSidebar"] .stButton button:hover { background: #6cdbc8; color: #092a38; }
+@media (max-width: 700px) {
+  .dash-hero-line { align-items: flex-start; flex-direction: column; }
+  .dash-hero-count { text-align: left; }
+  .dash-hero-source { max-width: 100%; overflow-wrap: anywhere; }
+}
