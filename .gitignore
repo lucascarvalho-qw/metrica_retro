@@ -1,7 +1,17 @@
+# Chaves locais e arquivos gerados
 .streamlit/secrets.toml
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Planilhas de trabalho e exportações locais
 *.xlsx
 *.xls
 *.csv
-.env
-__pycache__/
 
+# Protótipo estático independente e artefatos locais
+site-qa-milvus/
+publicacao-streamlit/
