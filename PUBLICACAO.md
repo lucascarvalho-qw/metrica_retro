@@ -7,7 +7,7 @@ O upload vale apenas para a sessão da pessoa que está usando a dashboard. Ao e
 ## Preparação
 
 1. O repositório [lucascarvalho-qw/metrica_retro](https://github.com/lucascarvalho-qw/metrica_retro) está privado e não contém planilhas na versão atual. As planilhas enviadas antes permanecem no histórico do Git. Não torne o repositório público novamente sem revisar esse histórico.
-2. Em [Streamlit Community Cloud](https://share.streamlit.io/), conecte o GitHub com acesso ao repositório privado e crie um aplicativo a partir de `lucascarvalho-qw/metrica_retro`, branch `main`, arquivo `dashboard_final.py`.
+2. Em [Streamlit Community Cloud](https://share.streamlit.io/), conecte o GitHub com acesso ao repositório privado e crie um aplicativo a partir de `lucascarvalho-qw/metrica_retro`, branch `main`, arquivo `dashboard_final.py`. Em **Advanced settings**, selecione **Python 3.13** antes de implantar; as dependências fixadas foram testadas nessa versão.
 3. Em *Advanced settings* / *Secrets*, defina `OPENAI_API_KEY = "..."` para habilitar a análise por IA. Sem a chave, a dashboard abre com os demais recursos.
 4. Em *Settings > Sharing*, configure **This app is public and searchable** e compartilhe o endereço `https://<nome>.streamlit.app` gerado pelo serviço. A opção pública não exige login e pode ser encontrada por outras pessoas, inclusive fora da equipe. Não existe restrição real a “somente quem possui o link”. Nunca envie `.streamlit/secrets.toml` ao GitHub.
 
