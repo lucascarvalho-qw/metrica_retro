@@ -7,6 +7,7 @@ from openai import OpenAI
 from datetime import date, timedelta
 import re
 import os
+from contextlib import nullcontext
 import requests
 
 GOOGLE_SHEET_ID = "1B5L-N9Cw3YmlpTQMqY3TpB8kXVLIE2ITo5jEKLaFsxY"
@@ -1317,1787 +1318,1793 @@ show_tipo_item_pie = (
 )
 
 
-# ==============================
-# Métricas gerais
-# ==============================
-plotar_metricas(
-    filtered_df,
-    show_bug_only
-)
+if PREVIEW_MODE:
+    overview_tab, details_tab = st.tabs(["01  Panorama e tendências", "02  Dados e IA"])
 
-
-# ==============================
-# Cards BUG Sim / Não
-# ==============================
-plotar_metricas_coluna_bug(
-    filtered_df,
-    tipo_item_filter
-)
-
-
-# ==============================
-# Derivados
-# ==============================
-(
-    df_bug,
-    tipo_counts,
-    df_comp,
-    evol,
-    df_sprint_count
-) = preparar_derivados(
-    filtered_df,
-    top_n
-)
-
-
-# ==============================
-# Gráficos
-# ==============================
-
-# ==============================
-# Linha 1
-# ==============================
-if show_bug_only:
-
-    colA, colB = (
-        st.columns(2)
-    )
-
-    with colA:
-
-        if (
-            not df_bug.empty
-            and
-            COL_SIM_HOMOLOG
-            in df_bug.columns
-        ):
-
-            sim_counts = (
-                df_bug[
-                    COL_SIM_HOMOLOG
-                ]
-                .value_counts()
-                .reindex(
-                    [
-                        "Sim",
-                        "Não"
-                    ],
-                    fill_value=0
-                )
-            )
-
-            fig_simulado = (
-                px.pie(
-                    names=sim_counts.index,
-                    values=sim_counts.values,
-                    title=(
-                        "Bugs Simulados "
-                        "em Homologação"
-                    ),
-                    color=sim_counts.index,
-                    color_discrete_map={
-                        "Sim": "green",
-                        "Não": "red"
-                    }
-                )
-            )
-
-            fig_simulado.update_layout(
-                template="plotly_white"
-            )
-
-            dashboard_chart(
-                fig_simulado,
-                use_container_width=True
-            )
-
-    with colB:
-
-        if (
-            COL_BUG_INTERNO
-            in filtered_df.columns
-            and
-            not df_bug.empty
-        ):
-
-            total_itens = (
-                df_bug.shape[0]
-            )
-
-            total_interno = (
-                df_bug[
-                    COL_BUG_INTERNO
-                ] == "Sim"
-            ).sum()
-
-            percentual_interno = (
-                round(
-                    (
-                        total_interno
-                        /
-                        total_itens
-                    )
-                    * 100,
-                    2
-                )
-                if total_itens > 0
-                else 0
-            )
-
-            st.subheader(
-                "📊 BUG Interno vs Total de Bugs"
-            )
-
-            df_comp_interno = (
-                pd.DataFrame({
-                    "Categoria": [
-                        "BUGS captados internamente",
-                        "Demais bugs"
-                    ],
-                    "Total": [
-                        int(
-                            total_interno
-                        ),
-                        int(
-                            max(
-                                total_itens
-                                -
-                                total_interno,
-                                0
-                            )
-                        )
-                    ]
-                })
-            )
-
-            fig_interno = px.pie(
-                df_comp_interno,
-                names="Categoria",
-                values="Total",
-                title=(
-                    "Comparativo: "
-                    "BUG Interno (Sim) "
-                    "x Total de Bugs"
-                )
-            )
-
-            fig_interno.update_layout(
-                template="plotly_white"
-            )
-
-            dashboard_chart(
-                fig_interno,
-                use_container_width=True
-            )
-
-            st.metric(
-                "BUG Interno (%)",
-                f"{percentual_interno}%"
-            )
-
-            st.info(
-                f"Do total de itens "
-                f"{total_itens}, "
-                f"{int(total_interno)} "
-                f"são BUGS captados "
-                f"internamente "
-                f"({percentual_interno}%)."
-            )
-
-
-# ==============================
-# Top N Componentes
-# ==============================
-section_title(
-    f"📊 Top {top_n} Componentes "
-    f"que mais apresentaram problemas"
-)
-
-if not df_comp.empty:
-
-    fig_comp = px.bar(
-        x=df_comp.values[::-1],
-        y=df_comp.index[::-1],
-        orientation="h",
-        labels={
-            "x": "Quantidade",
-            "y": "Componente"
-        },
-        title=(
-            f"Top {top_n} Componentes"
-        )
-    )
-
-    fig_comp.update_layout(
-        template="plotly_white"
-    )
-
-    dashboard_chart(
-        fig_comp,
-        use_container_width=True
-    )
-
-else:
-
-    st.info(
-        "Sem dados para Top Componentes."
+with (overview_tab if PREVIEW_MODE else nullcontext()):
+    # ==============================
+    # Métricas gerais
+    # ==============================
+    plotar_metricas(
+        filtered_df,
+        show_bug_only
     )
 
 
-# ==============================
-# Evolução de Bugs
-# ==============================
-if (
-    show_bug_only
-    and
-    not evol.empty
-):
+    # ==============================
+    # Cards BUG Sim / Não
+    # ==============================
+    plotar_metricas_coluna_bug(
+        filtered_df,
+        tipo_item_filter
+    )
 
-    fig_evol = px.line(
+
+    # ==============================
+    # Derivados
+    # ==============================
+    (
+        df_bug,
+        tipo_counts,
+        df_comp,
         evol,
-        x=COL_CRIADO,
-        y=[
-            "Total",
-            "Média Móvel (7d)"
-        ],
-        markers=True,
-        labels={
-            "value": "Quantidade",
-            "variable": "Métrica"
-        },
-        title="Evolução de Bugs Criados"
-    )
-
-    fig_evol.update_layout(
-        template="plotly_white"
-    )
-
-    dashboard_chart(
-        fig_evol,
-        use_container_width=True
+        df_sprint_count
+    ) = preparar_derivados(
+        filtered_df,
+        top_n
     )
 
 
-# ==============================
-# Bugs Criados x Bugs Corrigidos
-# ==============================
-df_bug_teste = (
+    # ==============================
+    # Gráficos
+    # ==============================
 
-    filtered_df[
-        filtered_df[
-            COL_TIPO
-        ].isin(
-            [
-                TIPO_BUG,
-                TIPO_TESTE
-            ]
-        )
-    ]
+    # ==============================
+    # Linha 1
+    # ==============================
+    if show_bug_only:
 
-    if COL_TIPO
-    in filtered_df.columns
-
-    else
-    filtered_df.iloc[0:0]
-)
-
-
-if (
-    not df_bug_teste.empty
-    and
-    set(
-        [
-            TIPO_BUG,
-            TIPO_TESTE
-        ]
-    ).issubset(
-        df_bug_teste[
-            COL_TIPO
-        ].unique()
-    )
-):
-
-    total_bug = (
-        df_bug_teste[
-            df_bug_teste[
-                COL_TIPO
-            ] == TIPO_BUG
-        ].shape[0]
-    )
-
-    total_teste = (
-        df_bug_teste[
-            df_bug_teste[
-                COL_TIPO
-            ] == TIPO_TESTE
-        ].shape[0]
-    )
-
-    if total_bug > 0:
-
-        percentual = round(
-            (
-                total_teste
-                /
-                total_bug
-            )
-            * 100,
-            2
+        colA, colB = (
+            st.columns(2)
         )
 
-        df_percent = (
-            pd.DataFrame({
-                "Categoria": [
-                    TIPO_BUG,
-                    TIPO_TESTE
-                ],
-                "Total": [
-                    total_bug,
-                    total_teste
-                ]
-            })
-        )
+        with colA:
 
-        fig_percent = px.pie(
-            df_percent,
-            names="Categoria",
-            values="Total",
-            color="Categoria",
-            color_discrete_map={
-                TIPO_BUG: "red",
-                TIPO_TESTE: "green"
+            if (
+                not df_bug.empty
+                and
+                COL_SIM_HOMOLOG
+                in df_bug.columns
+            ):
+
+                sim_counts = (
+                    df_bug[
+                        COL_SIM_HOMOLOG
+                    ]
+                    .value_counts()
+                    .reindex(
+                        [
+                            "Sim",
+                            "Não"
+                        ],
+                        fill_value=0
+                    )
+                )
+
+                fig_simulado = (
+                    px.pie(
+                        names=sim_counts.index,
+                        values=sim_counts.values,
+                        title=(
+                            "Bugs Simulados "
+                            "em Homologação"
+                        ),
+                        color=sim_counts.index,
+                        color_discrete_map={
+                            "Sim": "green",
+                            "Não": "red"
+                        }
+                    )
+                )
+
+                fig_simulado.update_layout(
+                    template="plotly_white"
+                )
+
+                dashboard_chart(
+                    fig_simulado,
+                    use_container_width=True
+                )
+
+        with colB:
+
+            if (
+                COL_BUG_INTERNO
+                in filtered_df.columns
+                and
+                not df_bug.empty
+            ):
+
+                total_itens = (
+                    df_bug.shape[0]
+                )
+
+                total_interno = (
+                    df_bug[
+                        COL_BUG_INTERNO
+                    ] == "Sim"
+                ).sum()
+
+                percentual_interno = (
+                    round(
+                        (
+                            total_interno
+                            /
+                            total_itens
+                        )
+                        * 100,
+                        2
+                    )
+                    if total_itens > 0
+                    else 0
+                )
+
+                st.subheader(
+                    "📊 BUG Interno vs Total de Bugs"
+                )
+
+                df_comp_interno = (
+                    pd.DataFrame({
+                        "Categoria": [
+                            "BUGS captados internamente",
+                            "Demais bugs"
+                        ],
+                        "Total": [
+                            int(
+                                total_interno
+                            ),
+                            int(
+                                max(
+                                    total_itens
+                                    -
+                                    total_interno,
+                                    0
+                                )
+                            )
+                        ]
+                    })
+                )
+
+                fig_interno = px.pie(
+                    df_comp_interno,
+                    names="Categoria",
+                    values="Total",
+                    title=(
+                        "Comparativo: "
+                        "BUG Interno (Sim) "
+                        "x Total de Bugs"
+                    )
+                )
+
+                fig_interno.update_layout(
+                    template="plotly_white"
+                )
+
+                dashboard_chart(
+                    fig_interno,
+                    use_container_width=True
+                )
+
+                st.metric(
+                    "BUG Interno (%)",
+                    f"{percentual_interno}%"
+                )
+
+                st.info(
+                    f"Do total de itens "
+                    f"{total_itens}, "
+                    f"{int(total_interno)} "
+                    f"são BUGS captados "
+                    f"internamente "
+                    f"({percentual_interno}%)."
+                )
+
+
+    # ==============================
+    # Top N Componentes
+    # ==============================
+    section_title(
+        f"📊 Top {top_n} Componentes "
+        f"que mais apresentaram problemas"
+    )
+
+    if not df_comp.empty:
+
+        fig_comp = px.bar(
+            x=df_comp.values[::-1],
+            y=df_comp.index[::-1],
+            orientation="h",
+            labels={
+                "x": "Quantidade",
+                "y": "Componente"
             },
             title=(
-                "Percentual entre "
-                "Bugs Criados x "
-                "Bugs Corrigidos"
-            ),
-            hover_data=["Total"]
-        )
-
-        fig_percent.update_layout(
-            template="plotly_white"
-        )
-
-        dashboard_chart(
-            fig_percent,
-            use_container_width=True
-        )
-
-        st.metric(
-            "Percentual entre "
-            "Bugs Criados x "
-            "Bugs Corrigidos",
-            f"{percentual}%"
-        )
-
-else:
-
-    st.info(
-        "Sem dados suficientes para "
-        "calcular percentual de "
-        "Teste de Bugs sobre Bugs."
-    )
-
-
-# ==============================
-# Itens por Sprint
-# ==============================
-section_title(
-    "📊 Itens por Sprint (filtrados)"
-)
-
-if not df_sprint_count.empty:
-
-    sprints = sorted(
-        df_sprint_count[
-            COL_SPRINT
-        ]
-        .dropna()
-        .unique(),
-        key=_extrair_numero
-    )
-
-    fig_sprint = px.bar(
-        df_sprint_count,
-        x=COL_SPRINT,
-        y="Total",
-        color=COL_TIPO,
-        barmode="group",
-        labels={
-            "Total": "Quantidade",
-            COL_SPRINT: "Sprint",
-            COL_TIPO: "Tipo de item"
-        },
-        title=(
-            "Contagem de Itens por Sprint"
-        ),
-        color_discrete_map={
-            TIPO_BUG: "red",
-            TIPO_TESTE: "green"
-        },
-        category_orders={
-            COL_SPRINT: sprints
-        }
-    )
-
-    fig_sprint.update_layout(
-        template="plotly_white"
-    )
-
-    dashboard_chart(
-        fig_sprint,
-        use_container_width=True
-    )
-
-else:
-
-    st.info(
-        "Nenhum item encontrado "
-        "para as Sprints filtradas."
-    )
-
-
-# ==============================
-# Itens por Tipo
-# ==============================
-if show_tipo_item_pie:
-
-    section_title(
-        "📈 Itens por Tipo de item"
-    )
-
-    if not tipo_counts.empty:
-
-        fig_tipo = px.pie(
-            names=tipo_counts.index,
-            values=tipo_counts.values,
-            title=(
-                "Total de Itens "
-                "por Tipo de item"
+                f"Top {top_n} Componentes"
             )
         )
 
-        fig_tipo.update_layout(
+        fig_comp.update_layout(
             template="plotly_white"
         )
 
         dashboard_chart(
-            fig_tipo,
+            fig_comp,
             use_container_width=True
         )
 
     else:
 
         st.info(
-            "Sem dados para Tipo de item."
+            "Sem dados para Top Componentes."
         )
 
 
-# ==============================
-# Tabela e exportação
-# ==============================
-exportar_dados(
-    filtered_df
-)
+    # ==============================
+    # Evolução de Bugs
+    # ==============================
+    if (
+        show_bug_only
+        and
+        not evol.empty
+    ):
+
+        fig_evol = px.line(
+            evol,
+            x=COL_CRIADO,
+            y=[
+                "Total",
+                "Média Móvel (7d)"
+            ],
+            markers=True,
+            labels={
+                "value": "Quantidade",
+                "variable": "Métrica"
+            },
+            title="Evolução de Bugs Criados"
+        )
+
+        fig_evol.update_layout(
+            template="plotly_white"
+        )
+
+        dashboard_chart(
+            fig_evol,
+            use_container_width=True
+        )
 
 
-# ==============================
-# Análise IA
-# ==============================
-section_title("🧠 Análise Inteligente para Sprint Retrospective")
+    # ==============================
+    # Bugs Criados x Bugs Corrigidos
+    # ==============================
+    df_bug_teste = (
 
-st.markdown(
-    """
-    A análise utiliza os dados atualmente filtrados no dashboard e busca
-    identificar tendências, riscos, possíveis gargalos de qualidade e
-    oportunidades de melhoria para discussão na Sprint Retrospective.
-    """
-)
+        filtered_df[
+            filtered_df[
+                COL_TIPO
+            ].isin(
+                [
+                    TIPO_BUG,
+                    TIPO_TESTE
+                ]
+            )
+        ]
 
+        if COL_TIPO
+        in filtered_df.columns
 
-# ==============================
-# Configuração do modelo
-# ==============================
-col_modelo, col_profundidade = st.columns(2)
-
-with col_modelo:
-
-    modelo_ia_label = st.selectbox(
-        "Modelo de análise",
-        options=[
-            "GPT-5.6 Terra - Equilíbrio entre qualidade e custo",
-            "GPT-5.6 Sol - Máxima qualidade de análise"
-        ],
-        index=0
+        else
+        filtered_df.iloc[0:0]
     )
 
-with col_profundidade:
-
-    profundidade_ia = st.selectbox(
-        "Profundidade da análise",
-        options=[
-            "Equilibrada",
-            "Profunda",
-            "Muito profunda"
-        ],
-        index=1
-    )
-
-
-if modelo_ia_label.startswith("GPT-5.6 Sol"):
-    MODELO_IA = "gpt-5.6-sol"
-else:
-    MODELO_IA = "gpt-5.6-terra"
-
-
-if profundidade_ia == "Equilibrada":
-
-    REASONING_EFFORT = "medium"
-
-elif profundidade_ia == "Muito profunda":
-
-    REASONING_EFFORT = "xhigh"
-
-else:
-
-    REASONING_EFFORT = "high"
-
-
-# ==============================
-# Funções auxiliares para IA
-# ==============================
-def _percentual_ia(parte, total):
-
-    if total == 0:
-        return 0
-
-    return round(
-        (parte / total) * 100,
-        2
-    )
-
-
-def _contagem_sim_nao_ia(
-    dataframe,
-    coluna
-):
 
     if (
-        coluna not in dataframe.columns
-        or dataframe.empty
+        not df_bug_teste.empty
+        and
+        set(
+            [
+                TIPO_BUG,
+                TIPO_TESTE
+            ]
+        ).issubset(
+            df_bug_teste[
+                COL_TIPO
+            ].unique()
+        )
     ):
+
+        total_bug = (
+            df_bug_teste[
+                df_bug_teste[
+                    COL_TIPO
+                ] == TIPO_BUG
+            ].shape[0]
+        )
+
+        total_teste = (
+            df_bug_teste[
+                df_bug_teste[
+                    COL_TIPO
+                ] == TIPO_TESTE
+            ].shape[0]
+        )
+
+        if total_bug > 0:
+
+            percentual = round(
+                (
+                    total_teste
+                    /
+                    total_bug
+                )
+                * 100,
+                2
+            )
+
+            df_percent = (
+                pd.DataFrame({
+                    "Categoria": [
+                        TIPO_BUG,
+                        TIPO_TESTE
+                    ],
+                    "Total": [
+                        total_bug,
+                        total_teste
+                    ]
+                })
+            )
+
+            fig_percent = px.pie(
+                df_percent,
+                names="Categoria",
+                values="Total",
+                color="Categoria",
+                color_discrete_map={
+                    TIPO_BUG: "red",
+                    TIPO_TESTE: "green"
+                },
+                title=(
+                    "Percentual entre "
+                    "Bugs Criados x "
+                    "Bugs Corrigidos"
+                ),
+                hover_data=["Total"]
+            )
+
+            fig_percent.update_layout(
+                template="plotly_white"
+            )
+
+            dashboard_chart(
+                fig_percent,
+                use_container_width=True
+            )
+
+            st.metric(
+                "Percentual entre "
+                "Bugs Criados x "
+                "Bugs Corrigidos",
+                f"{percentual}%"
+            )
+
+    else:
+
+        st.info(
+            "Sem dados suficientes para "
+            "calcular percentual de "
+            "Teste de Bugs sobre Bugs."
+        )
+
+
+    # ==============================
+    # Itens por Sprint
+    # ==============================
+    section_title(
+        "📊 Itens por Sprint (filtrados)"
+    )
+
+    if not df_sprint_count.empty:
+
+        sprints = sorted(
+            df_sprint_count[
+                COL_SPRINT
+            ]
+            .dropna()
+            .unique(),
+            key=_extrair_numero
+        )
+
+        fig_sprint = px.bar(
+            df_sprint_count,
+            x=COL_SPRINT,
+            y="Total",
+            color=COL_TIPO,
+            barmode="group",
+            labels={
+                "Total": "Quantidade",
+                COL_SPRINT: "Sprint",
+                COL_TIPO: "Tipo de item"
+            },
+            title=(
+                "Contagem de Itens por Sprint"
+            ),
+            color_discrete_map={
+                TIPO_BUG: "red",
+                TIPO_TESTE: "green"
+            },
+            category_orders={
+                COL_SPRINT: sprints
+            }
+        )
+
+        fig_sprint.update_layout(
+            template="plotly_white"
+        )
+
+        dashboard_chart(
+            fig_sprint,
+            use_container_width=True
+        )
+
+    else:
+
+        st.info(
+            "Nenhum item encontrado "
+            "para as Sprints filtradas."
+        )
+
+
+    # ==============================
+    # Itens por Tipo
+    # ==============================
+    if show_tipo_item_pie:
+
+        section_title(
+            "📈 Itens por Tipo de item"
+        )
+
+        if not tipo_counts.empty:
+
+            fig_tipo = px.pie(
+                names=tipo_counts.index,
+                values=tipo_counts.values,
+                title=(
+                    "Total de Itens "
+                    "por Tipo de item"
+                )
+            )
+
+            fig_tipo.update_layout(
+                template="plotly_white"
+            )
+
+            dashboard_chart(
+                fig_tipo,
+                use_container_width=True
+            )
+
+        else:
+
+            st.info(
+                "Sem dados para Tipo de item."
+            )
+
+
+    # ==============================
+    # Tabela e exportação
+
+with (details_tab if PREVIEW_MODE else nullcontext()):
+    # ==============================
+    exportar_dados(
+        filtered_df
+    )
+
+
+    # ==============================
+    # Análise IA
+    # ==============================
+    section_title("🧠 Análise Inteligente para Sprint Retrospective")
+
+    st.markdown(
+        """
+        A análise utiliza os dados atualmente filtrados no dashboard e busca
+        identificar tendências, riscos, possíveis gargalos de qualidade e
+        oportunidades de melhoria para discussão na Sprint Retrospective.
+        """
+    )
+
+
+    # ==============================
+    # Configuração do modelo
+    # ==============================
+    col_modelo, col_profundidade = st.columns(2)
+
+    with col_modelo:
+
+        modelo_ia_label = st.selectbox(
+            "Modelo de análise",
+            options=[
+                "GPT-5.6 Terra - Equilíbrio entre qualidade e custo",
+                "GPT-5.6 Sol - Máxima qualidade de análise"
+            ],
+            index=0
+        )
+
+    with col_profundidade:
+
+        profundidade_ia = st.selectbox(
+            "Profundidade da análise",
+            options=[
+                "Equilibrada",
+                "Profunda",
+                "Muito profunda"
+            ],
+            index=1
+        )
+
+
+    if modelo_ia_label.startswith("GPT-5.6 Sol"):
+        MODELO_IA = "gpt-5.6-sol"
+    else:
+        MODELO_IA = "gpt-5.6-terra"
+
+
+    if profundidade_ia == "Equilibrada":
+
+        REASONING_EFFORT = "medium"
+
+    elif profundidade_ia == "Muito profunda":
+
+        REASONING_EFFORT = "xhigh"
+
+    else:
+
+        REASONING_EFFORT = "high"
+
+
+    # ==============================
+    # Funções auxiliares para IA
+    # ==============================
+    def _percentual_ia(parte, total):
+
+        if total == 0:
+            return 0
+
+        return round(
+            (parte / total) * 100,
+            2
+        )
+
+
+    def _contagem_sim_nao_ia(
+        dataframe,
+        coluna
+    ):
+
+        if (
+            coluna not in dataframe.columns
+            or dataframe.empty
+        ):
+
+            return {
+                "Sim": 0,
+                "Não": 0,
+                "Sem classificação": 0,
+                "Cobertura (%)": 0
+            }
+
+        serie = dataframe[
+            coluna
+        ]
+
+        total_sim = int(
+            (
+                serie == "Sim"
+            ).sum()
+        )
+
+        total_nao = int(
+            (
+                serie == "Não"
+            ).sum()
+        )
+
+        total_classificado = (
+            total_sim
+            +
+            total_nao
+        )
+
+        total_dataframe = (
+            dataframe.shape[0]
+        )
+
+        sem_classificacao = max(
+            total_dataframe
+            -
+            total_classificado,
+            0
+        )
+
+        cobertura = _percentual_ia(
+            total_classificado,
+            total_dataframe
+        )
 
         return {
-            "Sim": 0,
-            "Não": 0,
-            "Sem classificação": 0,
-            "Cobertura (%)": 0
+            "Sim": total_sim,
+            "Não": total_nao,
+            "Sem classificação": sem_classificacao,
+            "Cobertura (%)": cobertura
         }
 
-    serie = dataframe[
-        coluna
-    ]
 
-    total_sim = int(
-        (
-            serie == "Sim"
-        ).sum()
-    )
-
-    total_nao = int(
-        (
-            serie == "Não"
-        ).sum()
-    )
-
-    total_classificado = (
-        total_sim
-        +
-        total_nao
-    )
-
-    total_dataframe = (
-        dataframe.shape[0]
-    )
-
-    sem_classificacao = max(
-        total_dataframe
-        -
-        total_classificado,
-        0
-    )
-
-    cobertura = _percentual_ia(
-        total_classificado,
-        total_dataframe
-    )
-
-    return {
-        "Sim": total_sim,
-        "Não": total_nao,
-        "Sem classificação": sem_classificacao,
-        "Cobertura (%)": cobertura
-    }
-
-
-def _top_componentes_ia(
-    dataframe,
-    limite=10
-):
-
-    if dataframe.empty:
-        return {}
-
-    componentes = pd.Series([
-
-        componente
-
-        for lista
-        in dataframe.get(
-            "_componentes_lista",
-            pd.Series(
-                [[]]
-                * len(dataframe)
-            )
-        ).tolist()
-
-        for componente
-        in lista
-
-    ])
-
-    if componentes.empty:
-        return {}
-
-    return (
-        componentes
-        .value_counts()
-        .head(limite)
-        .to_dict()
-    )
-
-
-def _componentes_por_tipo_ia(
-    dataframe,
-    limite=5
-):
-
-    resultado = {}
-
-    if (
-        dataframe.empty
-        or
-        COL_TIPO not in dataframe.columns
+    def _top_componentes_ia(
+        dataframe,
+        limite=10
     ):
+
+        if dataframe.empty:
+            return {}
+
+        componentes = pd.Series([
+
+            componente
+
+            for lista
+            in dataframe.get(
+                "_componentes_lista",
+                pd.Series(
+                    [[]]
+                    * len(dataframe)
+                )
+            ).tolist()
+
+            for componente
+            in lista
+
+        ])
+
+        if componentes.empty:
+            return {}
+
+        return (
+            componentes
+            .value_counts()
+            .head(limite)
+            .to_dict()
+        )
+
+
+    def _componentes_por_tipo_ia(
+        dataframe,
+        limite=5
+    ):
+
+        resultado = {}
+
+        if (
+            dataframe.empty
+            or
+            COL_TIPO not in dataframe.columns
+        ):
+
+            return resultado
+
+        tipos = (
+            dataframe[
+                COL_TIPO
+            ]
+            .dropna()
+            .unique()
+        )
+
+        for tipo in tipos:
+
+            df_tipo = dataframe[
+                dataframe[
+                    COL_TIPO
+                ] == tipo
+            ]
+
+            top_componentes = (
+                _top_componentes_ia(
+                    df_tipo,
+                    limite
+                )
+            )
+
+            if top_componentes:
+
+                resultado[
+                    str(tipo)
+                ] = top_componentes
 
         return resultado
 
-    tipos = (
-        dataframe[
-            COL_TIPO
-        ]
-        .dropna()
-        .unique()
-    )
 
-    for tipo in tipos:
-
-        df_tipo = dataframe[
-            dataframe[
-                COL_TIPO
-            ] == tipo
-        ]
-
-        top_componentes = (
-            _top_componentes_ia(
-                df_tipo,
-                limite
-            )
-        )
-
-        if top_componentes:
-
-            resultado[
-                str(tipo)
-            ] = top_componentes
-
-    return resultado
-
-
-def _evolucao_semanal_ia(
-    dataframe
-):
-
-    if (
-        dataframe.empty
-        or
-        COL_CRIADO not in dataframe.columns
+    def _evolucao_semanal_ia(
+        dataframe
     ):
 
-        return {}
+        if (
+            dataframe.empty
+            or
+            COL_CRIADO not in dataframe.columns
+        ):
 
-    df_temporal = dataframe[
-        dataframe[
-            COL_CRIADO
-        ].notna()
-    ].copy()
+            return {}
 
-    if df_temporal.empty:
-        return {}
+        df_temporal = dataframe[
+            dataframe[
+                COL_CRIADO
+            ].notna()
+        ].copy()
 
-    # Semana iniciando na segunda-feira
-    df_temporal[
-        "_semana_ia"
-    ] = (
+        if df_temporal.empty:
+            return {}
+
+        # Semana iniciando na segunda-feira
         df_temporal[
-            COL_CRIADO
-        ]
-        .dt
-        .to_period("W-SUN")
-        .apply(
-            lambda periodo:
-            periodo.start_time.strftime(
-                "%d/%m/%Y"
+            "_semana_ia"
+        ] = (
+            df_temporal[
+                COL_CRIADO
+            ]
+            .dt
+            .to_period("W-SUN")
+            .apply(
+                lambda periodo:
+                periodo.start_time.strftime(
+                    "%d/%m/%Y"
+                )
             )
         )
-    )
 
-    if COL_TIPO in df_temporal.columns:
+        if COL_TIPO in df_temporal.columns:
+
+            semanal = (
+                df_temporal
+                .groupby(
+                    [
+                        "_semana_ia",
+                        COL_TIPO
+                    ]
+                )
+                .size()
+                .unstack(
+                    fill_value=0
+                )
+            )
+
+            # Mantém somente as últimas
+            # 12 semanas do período filtrado
+            semanal = (
+                semanal
+                .tail(12)
+            )
+
+            return (
+                semanal
+                .to_dict(
+                    orient="index"
+                )
+            )
 
         semanal = (
             df_temporal
             .groupby(
-                [
-                    "_semana_ia",
-                    COL_TIPO
-                ]
+                "_semana_ia"
             )
             .size()
-            .unstack(
-                fill_value=0
-            )
-        )
-
-        # Mantém somente as últimas
-        # 12 semanas do período filtrado
-        semanal = (
-            semanal
             .tail(12)
         )
 
         return (
             semanal
-            .to_dict(
-                orient="index"
-            )
-        )
-
-    semanal = (
-        df_temporal
-        .groupby(
-            "_semana_ia"
-        )
-        .size()
-        .tail(12)
-    )
-
-    return (
-        semanal
-        .to_dict()
-    )
-
-
-def _amostra_tickets_ia(
-    dataframe,
-    limite=80
-):
-
-    if dataframe.empty:
-        return "Nenhum ticket disponível."
-
-    df_amostra = (
-        dataframe.copy()
-    )
-
-    # Ordena pelos mais recentes
-    if COL_CRIADO in df_amostra.columns:
-
-        df_amostra = (
-            df_amostra
-            .sort_values(
-                COL_CRIADO,
-                ascending=False
-            )
-        )
-
-    partes_amostra = []
-
-    # ==============================
-    # Prioridade 1:
-    # registros classificados
-    # como BUG = Sim
-    # ==============================
-    if COL_BUG in df_amostra.columns:
-
-        df_bug_sim = df_amostra[
-            df_amostra[
-                COL_BUG
-            ] == "Sim"
-        ].head(30)
-
-        partes_amostra.append(
-            df_bug_sim
-        )
-
-    # ==============================
-    # Prioridade 2:
-    # tickets do tipo Bug
-    # ==============================
-    if COL_TIPO in df_amostra.columns:
-
-        df_tipo_bug = df_amostra[
-            df_amostra[
-                COL_TIPO
-            ] == TIPO_BUG
-        ].head(30)
-
-        partes_amostra.append(
-            df_tipo_bug
-        )
-
-    # ==============================
-    # Prioridade 3:
-    # itens recentes em geral
-    # ==============================
-    partes_amostra.append(
-        df_amostra.head(40)
-    )
-
-    amostra = pd.concat(
-        partes_amostra,
-        ignore_index=False
-    )
-
-    # Remove duplicidades
-    if "Chave" in amostra.columns:
-
-        amostra = (
-            amostra
-            .drop_duplicates(
-                subset=[
-                    "Chave"
-                ]
-            )
-        )
-
-    else:
-
-        amostra = (
-            amostra
-            .drop_duplicates()
-        )
-
-    amostra = (
-        amostra
-        .head(limite)
-    )
-
-    linhas = []
-
-    for _, row in amostra.iterrows():
-
-        chave = (
-            str(
-                row.get(
-                    "Chave",
-                    ""
-                )
-            )
-        )
-
-        tipo = (
-            str(
-                row.get(
-                    COL_TIPO,
-                    ""
-                )
-            )
-        )
-
-        resumo = (
-            str(
-                row.get(
-                    "Resumo",
-                    ""
-                )
-            )
-        )
-
-        componentes = (
-            str(
-                row.get(
-                    COL_COMPONENTES,
-                    ""
-                )
-            )
-        )
-
-        sprint = row.get(
-            COL_SPRINT,
-            ""
-        )
-
-        if pd.isna(sprint):
-            sprint = ""
-
-        bug_classificacao = (
-            str(
-                row.get(
-                    COL_BUG,
-                    ""
-                )
-            )
-            if COL_BUG in amostra.columns
-            else ""
-        )
-
-        bug_interno = (
-            str(
-                row.get(
-                    COL_BUG_INTERNO,
-                    ""
-                )
-            )
-            if COL_BUG_INTERNO
-            in amostra.columns
-            else ""
-        )
-
-        simulado_homolog = (
-            str(
-                row.get(
-                    COL_SIM_HOMOLOG,
-                    ""
-                )
-            )
-            if COL_SIM_HOMOLOG
-            in amostra.columns
-            else ""
-        )
-
-        melhoria = (
-            str(
-                row.get(
-                    COL_MELHORIA,
-                    ""
-                )
-            )
-            if COL_MELHORIA
-            in amostra.columns
-            else ""
-        )
-
-        linhas.append(
-            f"- {chave} | "
-            f"Tipo: {tipo} | "
-            f"Resumo: {resumo} | "
-            f"Componentes: {componentes} | "
-            f"Sprint: {sprint} | "
-            f"BUG: {bug_classificacao} | "
-            f"BUG Interno: {bug_interno} | "
-            f"Simulado homologação: {simulado_homolog} | "
-            f"Melhoria recente: {melhoria}"
-        )
-
-    return "\n".join(
-        linhas
-    )
-
-
-def preparar_contexto_retro_ia(
-    df_filtered
-):
-
-    total_itens = int(
-        df_filtered.shape[0]
-    )
-
-    # ==============================
-    # Período analisado
-    # ==============================
-    periodo_inicio = "Não disponível"
-    periodo_fim = "Não disponível"
-    dias_com_registro = 0
-
-    if COL_CRIADO in df_filtered.columns:
-
-        datas_validas = (
-            df_filtered[
-                COL_CRIADO
-            ]
-            .dropna()
-        )
-
-        if not datas_validas.empty:
-
-            periodo_inicio = (
-                datas_validas
-                .min()
-                .strftime(
-                    "%d/%m/%Y"
-                )
-            )
-
-            periodo_fim = (
-                datas_validas
-                .max()
-                .strftime(
-                    "%d/%m/%Y"
-                )
-            )
-
-            dias_com_registro = int(
-                datas_validas
-                .dt
-                .date
-                .nunique()
-            )
-
-    # ==============================
-    # Tipos de item
-    # ==============================
-    if COL_TIPO in df_filtered.columns:
-
-        tipo_counts = (
-            df_filtered[
-                COL_TIPO
-            ]
-            .value_counts()
-        )
-
-        tipos_quantidade = (
-            tipo_counts
             .to_dict()
         )
 
-        tipos_percentual = {
 
-            str(tipo):
-                _percentual_ia(
-                    int(quantidade),
-                    total_itens
+    def _amostra_tickets_ia(
+        dataframe,
+        limite=80
+    ):
+
+        if dataframe.empty:
+            return "Nenhum ticket disponível."
+
+        df_amostra = (
+            dataframe.copy()
+        )
+
+        # Ordena pelos mais recentes
+        if COL_CRIADO in df_amostra.columns:
+
+            df_amostra = (
+                df_amostra
+                .sort_values(
+                    COL_CRIADO,
+                    ascending=False
+                )
+            )
+
+        partes_amostra = []
+
+        # ==============================
+        # Prioridade 1:
+        # registros classificados
+        # como BUG = Sim
+        # ==============================
+        if COL_BUG in df_amostra.columns:
+
+            df_bug_sim = df_amostra[
+                df_amostra[
+                    COL_BUG
+                ] == "Sim"
+            ].head(30)
+
+            partes_amostra.append(
+                df_bug_sim
+            )
+
+        # ==============================
+        # Prioridade 2:
+        # tickets do tipo Bug
+        # ==============================
+        if COL_TIPO in df_amostra.columns:
+
+            df_tipo_bug = df_amostra[
+                df_amostra[
+                    COL_TIPO
+                ] == TIPO_BUG
+            ].head(30)
+
+            partes_amostra.append(
+                df_tipo_bug
+            )
+
+        # ==============================
+        # Prioridade 3:
+        # itens recentes em geral
+        # ==============================
+        partes_amostra.append(
+            df_amostra.head(40)
+        )
+
+        amostra = pd.concat(
+            partes_amostra,
+            ignore_index=False
+        )
+
+        # Remove duplicidades
+        if "Chave" in amostra.columns:
+
+            amostra = (
+                amostra
+                .drop_duplicates(
+                    subset=[
+                        "Chave"
+                    ]
+                )
+            )
+
+        else:
+
+            amostra = (
+                amostra
+                .drop_duplicates()
+            )
+
+        amostra = (
+            amostra
+            .head(limite)
+        )
+
+        linhas = []
+
+        for _, row in amostra.iterrows():
+
+            chave = (
+                str(
+                    row.get(
+                        "Chave",
+                        ""
+                    )
+                )
+            )
+
+            tipo = (
+                str(
+                    row.get(
+                        COL_TIPO,
+                        ""
+                    )
+                )
+            )
+
+            resumo = (
+                str(
+                    row.get(
+                        "Resumo",
+                        ""
+                    )
+                )
+            )
+
+            componentes = (
+                str(
+                    row.get(
+                        COL_COMPONENTES,
+                        ""
+                    )
+                )
+            )
+
+            sprint = row.get(
+                COL_SPRINT,
+                ""
+            )
+
+            if pd.isna(sprint):
+                sprint = ""
+
+            bug_classificacao = (
+                str(
+                    row.get(
+                        COL_BUG,
+                        ""
+                    )
+                )
+                if COL_BUG in amostra.columns
+                else ""
+            )
+
+            bug_interno = (
+                str(
+                    row.get(
+                        COL_BUG_INTERNO,
+                        ""
+                    )
+                )
+                if COL_BUG_INTERNO
+                in amostra.columns
+                else ""
+            )
+
+            simulado_homolog = (
+                str(
+                    row.get(
+                        COL_SIM_HOMOLOG,
+                        ""
+                    )
+                )
+                if COL_SIM_HOMOLOG
+                in amostra.columns
+                else ""
+            )
+
+            melhoria = (
+                str(
+                    row.get(
+                        COL_MELHORIA,
+                        ""
+                    )
+                )
+                if COL_MELHORIA
+                in amostra.columns
+                else ""
+            )
+
+            linhas.append(
+                f"- {chave} | "
+                f"Tipo: {tipo} | "
+                f"Resumo: {resumo} | "
+                f"Componentes: {componentes} | "
+                f"Sprint: {sprint} | "
+                f"BUG: {bug_classificacao} | "
+                f"BUG Interno: {bug_interno} | "
+                f"Simulado homologação: {simulado_homolog} | "
+                f"Melhoria recente: {melhoria}"
+            )
+
+        return "\n".join(
+            linhas
+        )
+
+
+    def preparar_contexto_retro_ia(
+        df_filtered
+    ):
+
+        total_itens = int(
+            df_filtered.shape[0]
+        )
+
+        # ==============================
+        # Período analisado
+        # ==============================
+        periodo_inicio = "Não disponível"
+        periodo_fim = "Não disponível"
+        dias_com_registro = 0
+
+        if COL_CRIADO in df_filtered.columns:
+
+            datas_validas = (
+                df_filtered[
+                    COL_CRIADO
+                ]
+                .dropna()
+            )
+
+            if not datas_validas.empty:
+
+                periodo_inicio = (
+                    datas_validas
+                    .min()
+                    .strftime(
+                        "%d/%m/%Y"
+                    )
                 )
 
-            for tipo, quantidade
-            in tipo_counts.items()
-        }
+                periodo_fim = (
+                    datas_validas
+                    .max()
+                    .strftime(
+                        "%d/%m/%Y"
+                    )
+                )
 
-    else:
+                dias_com_registro = int(
+                    datas_validas
+                    .dt
+                    .date
+                    .nunique()
+                )
 
-        tipos_quantidade = {}
-        tipos_percentual = {}
+        # ==============================
+        # Tipos de item
+        # ==============================
+        if COL_TIPO in df_filtered.columns:
 
-    # ==============================
-    # Bugs
-    # ==============================
-    if COL_TIPO in df_filtered.columns:
-
-        bugs = df_filtered[
-            df_filtered[
-                COL_TIPO
-            ] == TIPO_BUG
-        ]
-
-        testes_bug = df_filtered[
-            df_filtered[
-                COL_TIPO
-            ] == TIPO_TESTE
-        ]
-
-    else:
-
-        bugs = (
-            df_filtered.iloc[0:0]
-        )
-
-        testes_bug = (
-            df_filtered.iloc[0:0]
-        )
-
-    total_bugs = int(
-        bugs.shape[0]
-    )
-
-    total_testes_bug = int(
-        testes_bug.shape[0]
-    )
-
-    relacao_teste_bug = (
-        round(
-            total_testes_bug
-            /
-            total_bugs,
-            2
-        )
-        if total_bugs > 0
-        else 0
-    )
-
-    # ==============================
-    # Simulado em homologação
-    # ==============================
-    homologacao = (
-        _contagem_sim_nao_ia(
-            bugs,
-            COL_SIM_HOMOLOG
-        )
-    )
-
-    # ==============================
-    # Melhoria recente
-    # ==============================
-    melhoria_recente = (
-        _contagem_sim_nao_ia(
-            bugs,
-            COL_MELHORIA
-        )
-    )
-
-    # ==============================
-    # BUG Interno
-    # ==============================
-    bug_interno = (
-        _contagem_sim_nao_ia(
-            bugs,
-            COL_BUG_INTERNO
-        )
-    )
-
-    # ==============================
-    # Nova coluna BUG
-    # Considera todos os itens
-    # atualmente filtrados
-    # ==============================
-    classificacao_bug = (
-        _contagem_sim_nao_ia(
-            df_filtered,
-            COL_BUG
-        )
-    )
-
-    # ==============================
-    # Indicadores adicionais
-    # ==============================
-    bugs_nao_simulados = (
-        homologacao[
-            "Não"
-        ]
-    )
-
-    percentual_bugs_nao_simulados = (
-        _percentual_ia(
-            bugs_nao_simulados,
-            total_bugs
-        )
-    )
-
-    bugs_melhoria_sim = (
-        melhoria_recente[
-            "Sim"
-        ]
-    )
-
-    percentual_melhoria_recente = (
-        _percentual_ia(
-            bugs_melhoria_sim,
-            total_bugs
-        )
-    )
-
-    bugs_internos_sim = (
-        bug_interno[
-            "Sim"
-        ]
-    )
-
-    percentual_bug_interno = (
-        _percentual_ia(
-            bugs_internos_sim,
-            total_bugs
-        )
-    )
-
-    # ==============================
-    # Sprints
-    # ==============================
-    sprints = {}
-
-    if COL_SPRINT in df_filtered.columns:
-
-        sprint_valida = (
-            df_filtered[
-                COL_SPRINT
-            ]
-            .dropna()
-        )
-
-        if not sprint_valida.empty:
-
-            sprints = (
-                sprint_valida
+            tipo_counts = (
+                df_filtered[
+                    COL_TIPO
+                ]
                 .value_counts()
+            )
+
+            tipos_quantidade = (
+                tipo_counts
                 .to_dict()
             )
 
-    # ==============================
-    # Componentes
-    # ==============================
-    top_componentes = (
-        _top_componentes_ia(
-            df_filtered,
-            10
-        )
-    )
+            tipos_percentual = {
 
-    componentes_por_tipo = (
-        _componentes_por_tipo_ia(
-            df_filtered,
-            5
-        )
-    )
+                str(tipo):
+                    _percentual_ia(
+                        int(quantidade),
+                        total_itens
+                    )
 
-    # ==============================
-    # Evolução semanal
-    # ==============================
-    evolucao_semanal = (
-        _evolucao_semanal_ia(
-            df_filtered
-        )
-    )
+                for tipo, quantidade
+                in tipo_counts.items()
+            }
 
-    # ==============================
-    # Amostra qualitativa
-    # ==============================
-    amostra_tickets = (
-        _amostra_tickets_ia(
-            df_filtered,
-            limite=80
-        )
-    )
+        else:
 
-    contexto = f"""
-DADOS DA RETROSPECTIVA
+            tipos_quantidade = {}
+            tipos_percentual = {}
 
-PERÍODO
-- Início: {periodo_inicio}
-- Fim: {periodo_fim}
-- Dias com registros: {dias_com_registro}
-- Total de itens considerados: {total_itens}
+        # ==============================
+        # Bugs
+        # ==============================
+        if COL_TIPO in df_filtered.columns:
 
-DISTRIBUIÇÃO DOS TIPOS DE ITEM
-Quantidade:
-{tipos_quantidade}
+            bugs = df_filtered[
+                df_filtered[
+                    COL_TIPO
+                ] == TIPO_BUG
+            ]
 
-Percentual sobre o total:
-{tipos_percentual}
+            testes_bug = df_filtered[
+                df_filtered[
+                    COL_TIPO
+                ] == TIPO_TESTE
+            ]
 
-INDICADORES RELACIONADOS A BUGS
-- Total de itens do tipo Bug: {total_bugs}
-- Total de Teste de Bugs: {total_testes_bug}
-- Relação Teste de Bugs / Bug: {relacao_teste_bug}
+        else:
 
-SIMULADO EM HOMOLOGAÇÃO - APENAS TIPO BUG
-{homologacao}
+            bugs = (
+                df_filtered.iloc[0:0]
+            )
 
-- Bugs marcados como Não em Simulado em homologação:
-  {bugs_nao_simulados}
+            testes_bug = (
+                df_filtered.iloc[0:0]
+            )
 
-- Percentual desses Bugs sobre o total de Bugs:
-  {percentual_bugs_nao_simulados}%
-
-BUG DE MELHORIA RECENTE - APENAS TIPO BUG
-{melhoria_recente}
-
-- Percentual Bug de melhoria recente = Sim:
-  {percentual_melhoria_recente}%
-
-BUG INTERNO - APENAS TIPO BUG
-{bug_interno}
-
-- Percentual BUG Interno = Sim:
-  {percentual_bug_interno}%
-
-CLASSIFICAÇÃO DA NOVA COLUNA "BUG"
-Considerando todos os itens filtrados:
-{classificacao_bug}
-
-SPRINTS
-Valores vazios foram desconsiderados somente nesta distribuição:
-{sprints}
-
-TOP 10 COMPONENTES
-Um ticket com múltiplos componentes é contabilizado em cada componente:
-{top_componentes}
-
-TOP COMPONENTES POR TIPO DE ITEM
-{componentes_por_tipo}
-
-EVOLUÇÃO SEMANAL DOS ITENS
-Últimas 12 semanas disponíveis dentro do período filtrado:
-{evolucao_semanal}
-
-AMOSTRA QUALITATIVA DE TICKETS
-A amostra abaixo possui no máximo 80 registros.
-Ela prioriza itens BUG = Sim, itens do tipo Bug
-e tickets recentes.
-
-A amostra serve para identificação qualitativa de temas.
-Não deve ser usada sozinha para concluir frequência estatística.
-
-{amostra_tickets}
-"""
-
-    return contexto
-
-
-def gerar_analise_ia(
-    df_filtered
-):
-
-    if df_filtered.empty:
-
-        return (
-            "Sem dados para análise IA."
+        total_bugs = int(
+            bugs.shape[0]
         )
 
-    api_key = obter_chave_openai()
-
-    if not api_key:
-
-        return (
-            "A chave OPENAI_API_KEY "
-            "não foi configurada."
+        total_testes_bug = int(
+            testes_bug.shape[0]
         )
 
-    contexto = (
-        preparar_contexto_retro_ia(
-            df_filtered
-        )
-    )
-
-    # ==============================
-    # Instruções permanentes da IA
-    # ==============================
-    instrucoes = """
-Você atua como um Analista Sênior de Qualidade de Software,
-Quality Engineering e melhoria contínua.
-
-Sua função é auxiliar um Analista de Testes e Qualidade na
-preparação de uma Sprint Retrospective.
-
-Você receberá indicadores quantitativos e uma amostra de tickets
-de um produto de software.
-
-Sua análise deve ser adequada para apresentação em reunião com
-QA, Desenvolvimento, Produto, Suporte e liderança técnica.
-
-REGRAS IMPORTANTES
-
-1. Trabalhe exclusivamente com os dados fornecidos.
-
-2. Nunca invente números, causas, acontecimentos ou relações que
-não sejam sustentadas pelos dados.
-
-3. Diferencie claramente:
-   - fato observado;
-   - interpretação;
-   - hipótese que merece investigação.
-
-4. Correlação não significa causa.
-Não declare causa-raiz apenas porque determinado componente
-possui mais bugs.
-
-5. Quando uma informação não estiver disponível ou tiver baixa
-cobertura, mencione essa limitação.
-
-6. Não trate automaticamente "Teste de Bugs" como bug corrigido.
-Apresente a relação entre Bugs e Teste de Bugs como um indicador,
-a menos que os dados fornecidos comprovem outra interpretação.
-
-7. Considere especialmente os seguintes sinais de qualidade:
-   - concentração de problemas em componentes;
-   - bugs não simulados em homologação;
-   - bugs associados a melhorias recentes;
-   - bugs captados internamente;
-   - itens classificados com BUG = Sim;
-   - crescimento ou redução dos problemas ao longo do tempo;
-   - recorrência de assuntos nos resumos dos tickets;
-   - concentração por Sprint;
-   - possíveis áreas de regressão;
-   - padrões entre Bugs, Tarefas, Análises e Teste de Bugs.
-
-8. A amostra de tickets é qualitativa.
-Não use a quantidade de ocorrências da amostra para substituir
-as métricas agregadas.
-
-9. Evite recomendações genéricas como:
-   "melhorar os testes",
-   "aumentar a cobertura"
-ou
-   "ter mais atenção".
-
-Sempre transforme recomendações em ações concretas e
-mensuráveis.
-
-10. Escreva em português do Brasil.
-
-11. O texto deve parecer uma análise realizada por um
-profissional de QA para uma Retrospective, não uma resposta
-genérica de chatbot.
-
-12. Sempre utilize números e percentuais disponíveis para
-sustentar os principais argumentos.
-"""
-
-    # ==============================
-    # Solicitação específica
-    # ==============================
-    prompt = f"""
-Prepare uma análise de qualidade para apresentação em uma
-Sprint Retrospective utilizando os dados abaixo.
-
-{contexto}
-
-ESTRUTURA OBRIGATÓRIA DA RESPOSTA
-
-## 1. Resumo Executivo
-
-Comece com 4 a 6 pontos realmente relevantes para a reunião.
-
-Priorize:
-- mudanças importantes;
-- concentração de problemas;
-- indicadores preocupantes;
-- sinais positivos;
-- assuntos que merecem discussão.
-
-Sempre sustente os pontos com números quando possível.
-
-
-## 2. Panorama da Qualidade
-
-Explique a composição dos itens no período.
-
-Analise:
-- Bugs;
-- Teste de Bugs;
-- Tarefas;
-- Análises;
-- Return Bug;
-- Return Sub-task;
-- outros tipos presentes.
-
-Não apenas repita os números.
-Explique o que a distribuição pode indicar sobre o período.
-
-
-## 3. Indicadores de Bugs
-
-Avalie:
-
-- quantidade de Bugs;
-- relação Teste de Bugs / Bugs;
-- BUG = Sim e BUG = Não;
-- cobertura da classificação BUG;
-- BUG Interno;
-- Bug de melhoria recente;
-- Simulado em homologação.
-
-Destaque indicadores que merecem acompanhamento.
-
-
-## 4. Efetividade da Homologação e Risco de Escape
-
-Analise especificamente os Bugs com:
-
-Simulado em homologação = Não.
-
-Discuta o que esse indicador pode significar para o processo
-de QA.
-
-Não declare falha de QA automaticamente.
-
-Apresente possíveis hipóteses como:
-
-- cenário não coberto;
-- regressão indireta;
-- diferença entre ambientes;
-- combinação de configurações;
-- integração externa;
-- dados específicos;
-- comportamento difícil de reproduzir.
-
-Somente utilize essas possibilidades como hipóteses,
-não como fatos.
-
-
-## 5. Impacto de Melhorias Recentes
-
-Avalie os Bugs classificados como:
-
-Bug de melhoria recente = Sim.
-
-Analise se esse número sugere necessidade de:
-
-- regressão direcionada;
-- revisão de impacto;
-- melhoria na estratégia de testes;
-- validação de áreas relacionadas;
-- acompanhamento pós-release.
-
-Novamente, diferencie evidência de hipótese.
-
-
-## 6. Componentes com Maior Incidência
-
-Analise o Top Componentes.
-
-Para os componentes mais representativos:
-
-- informe quantidade;
-- compare sua participação;
-- identifique se aparecem em diferentes tipos de item;
-- indique possíveis áreas de atenção.
-
-Considere corretamente que um ticket pode possuir
-mais de um componente.
-
-
-## 7. Padrões Encontrados nos Tickets
-
-Utilize os resumos dos tickets da amostra para procurar
-temas qualitativos recorrentes.
-
-Exemplos:
-
-- WhatsApp;
-- Chat;
-- Email;
-- Portal Cliente;
-- Relatórios;
-- automações;
-- integrações;
-- inventário;
-- acesso remoto;
-- IA;
-- permissões;
-- filtros;
-- performance;
-- regressões de interface.
-
-Não fique limitado a essa lista.
-
-Agrupe assuntos semelhantes quando fizer sentido.
-
-Para cada padrão relevante informe:
-
-Tema
-Evidências observadas
-Possível impacto
-Hipótese para investigação
-
-
-## 8. Tendência Temporal
-
-Analise a evolução semanal.
-
-Identifique:
-
-- crescimento;
-- redução;
-- picos;
-- períodos atípicos;
-- mudança na composição dos tipos de item.
-
-Não invente explicações para os picos.
-
-Quando houver um pico, indique quais perguntas devem ser
-investigadas pela equipe.
-
-
-## 9. Pontos Positivos
-
-Identifique também sinais positivos.
-
-Por exemplo:
-
-- redução de bugs;
-- maior quantidade de problemas captados internamente;
-- maior simulação em homologação;
-- redução de regressões;
-- estabilização de determinados componentes.
-
-Só apresente um ponto positivo quando os dados sustentarem
-essa interpretação.
-
-
-## 10. Riscos para a Próxima Sprint
-
-Liste no máximo 5 riscos.
-
-Para cada risco utilize:
-
-**Risco:**
-**Evidência:**
-**Impacto possível:**
-**O que acompanhar:**
-
-
-## 11. Recomendações para QA
-
-Crie recomendações diretamente aplicáveis ao processo de
-Qualidade.
-
-Priorize ações como:
-
-- regressão orientada pelos componentes mais incidentes;
-- criação de cenários adicionais;
-- melhoria de análise de impacto;
-- automação de cenários recorrentes;
-- revisão de cobertura;
-- monitoramento de áreas instáveis;
-- testes de integração;
-- testes exploratórios;
-- critérios de aceite;
-- observabilidade.
-
-Não recomende tudo.
-
-Escolha somente as ações justificadas pelos dados.
-
-
-## 12. Plano de Ação Sugerido
-
-Monte uma tabela Markdown:
-
-| Prioridade | Ação | Evidência que motivou | Responsável sugerido | Métrica de acompanhamento |
-
-Utilize prioridades:
-
-Alta
-Média
-Baixa
-
-O responsável deve ser um papel, não uma pessoa:
-
-QA
-Desenvolvimento
-Produto
-Suporte
-DevOps
-QA + Desenvolvimento
-Produto + QA
-
-
-## 13. Métricas para acompanhar na próxima Sprint
-
-Sugira entre 4 e 7 indicadores mensuráveis.
-
-Dê preferência a métricas que possam ser comparadas entre
-Sprints.
-
-Exemplos:
-
-- Bugs criados;
-- Bugs não simulados em homologação;
-- Bugs de melhoria recente;
-- BUG Interno;
-- distribuição por componente;
-- Return Bugs;
-- relação Teste de Bugs / Bug.
-
-
-## 14. Perguntas para levar à Retrospective
-
-Crie entre 5 e 8 perguntas objetivas que o Analista de QA
-possa fazer à equipe.
-
-As perguntas devem surgir dos dados encontrados.
-
-Evite perguntas genéricas.
-
-
-## 15. Conclusão para apresentação
-
-Finalize com um texto de aproximadamente 1 a 2 minutos de fala.
-
-Esse texto deve ser escrito como se o Analista de Qualidade
-estivesse apresentando os resultados verbalmente durante a
-Sprint Retrospective.
-
-Use linguagem profissional, simples e objetiva.
-
-Não diga que a análise foi produzida por IA.
-"""
-
-    try:
-
-        client = OpenAI(
-            api_key=api_key
+        relacao_teste_bug = (
+            round(
+                total_testes_bug
+                /
+                total_bugs,
+                2
+            )
+            if total_bugs > 0
+            else 0
         )
 
-        response = (
-            client.responses.create(
-                model=MODELO_IA,
-
-                instructions=instrucoes,
-
-                input=prompt,
-
-                reasoning={
-                    "effort":
-                        REASONING_EFFORT
-                },
-
-                max_output_tokens=6000,
-
-                # A análise é independente a cada execução.
-                store=False
+        # ==============================
+        # Simulado em homologação
+        # ==============================
+        homologacao = (
+            _contagem_sim_nao_ia(
+                bugs,
+                COL_SIM_HOMOLOG
             )
         )
 
-        return (
-            response.output_text
+        # ==============================
+        # Melhoria recente
+        # ==============================
+        melhoria_recente = (
+            _contagem_sim_nao_ia(
+                bugs,
+                COL_MELHORIA
+            )
         )
 
-    except Exception as e:
-
-        return (
-            "Erro ao gerar análise IA: "
-            f"{e}"
+        # ==============================
+        # BUG Interno
+        # ==============================
+        bug_interno = (
+            _contagem_sim_nao_ia(
+                bugs,
+                COL_BUG_INTERNO
+            )
         )
 
+        # ==============================
+        # Nova coluna BUG
+        # Considera todos os itens
+        # atualmente filtrados
+        # ==============================
+        classificacao_bug = (
+            _contagem_sim_nao_ia(
+                df_filtered,
+                COL_BUG
+            )
+        )
 
-# ==============================
-# Execução da análise
-# ==============================
-if st.button(
-    "🔎 Gerar análise para Retrospective",
-    type="primary"
-):
+        # ==============================
+        # Indicadores adicionais
+        # ==============================
+        bugs_nao_simulados = (
+            homologacao[
+                "Não"
+            ]
+        )
 
-    with st.spinner(
-        "Analisando indicadores de qualidade, "
-        "tendências e padrões dos tickets..."
+        percentual_bugs_nao_simulados = (
+            _percentual_ia(
+                bugs_nao_simulados,
+                total_bugs
+            )
+        )
+
+        bugs_melhoria_sim = (
+            melhoria_recente[
+                "Sim"
+            ]
+        )
+
+        percentual_melhoria_recente = (
+            _percentual_ia(
+                bugs_melhoria_sim,
+                total_bugs
+            )
+        )
+
+        bugs_internos_sim = (
+            bug_interno[
+                "Sim"
+            ]
+        )
+
+        percentual_bug_interno = (
+            _percentual_ia(
+                bugs_internos_sim,
+                total_bugs
+            )
+        )
+
+        # ==============================
+        # Sprints
+        # ==============================
+        sprints = {}
+
+        if COL_SPRINT in df_filtered.columns:
+
+            sprint_valida = (
+                df_filtered[
+                    COL_SPRINT
+                ]
+                .dropna()
+            )
+
+            if not sprint_valida.empty:
+
+                sprints = (
+                    sprint_valida
+                    .value_counts()
+                    .to_dict()
+                )
+
+        # ==============================
+        # Componentes
+        # ==============================
+        top_componentes = (
+            _top_componentes_ia(
+                df_filtered,
+                10
+            )
+        )
+
+        componentes_por_tipo = (
+            _componentes_por_tipo_ia(
+                df_filtered,
+                5
+            )
+        )
+
+        # ==============================
+        # Evolução semanal
+        # ==============================
+        evolucao_semanal = (
+            _evolucao_semanal_ia(
+                df_filtered
+            )
+        )
+
+        # ==============================
+        # Amostra qualitativa
+        # ==============================
+        amostra_tickets = (
+            _amostra_tickets_ia(
+                df_filtered,
+                limite=80
+            )
+        )
+
+        contexto = f"""
+    DADOS DA RETROSPECTIVA
+
+    PERÍODO
+    - Início: {periodo_inicio}
+    - Fim: {periodo_fim}
+    - Dias com registros: {dias_com_registro}
+    - Total de itens considerados: {total_itens}
+
+    DISTRIBUIÇÃO DOS TIPOS DE ITEM
+    Quantidade:
+    {tipos_quantidade}
+
+    Percentual sobre o total:
+    {tipos_percentual}
+
+    INDICADORES RELACIONADOS A BUGS
+    - Total de itens do tipo Bug: {total_bugs}
+    - Total de Teste de Bugs: {total_testes_bug}
+    - Relação Teste de Bugs / Bug: {relacao_teste_bug}
+
+    SIMULADO EM HOMOLOGAÇÃO - APENAS TIPO BUG
+    {homologacao}
+
+    - Bugs marcados como Não em Simulado em homologação:
+      {bugs_nao_simulados}
+
+    - Percentual desses Bugs sobre o total de Bugs:
+      {percentual_bugs_nao_simulados}%
+
+    BUG DE MELHORIA RECENTE - APENAS TIPO BUG
+    {melhoria_recente}
+
+    - Percentual Bug de melhoria recente = Sim:
+      {percentual_melhoria_recente}%
+
+    BUG INTERNO - APENAS TIPO BUG
+    {bug_interno}
+
+    - Percentual BUG Interno = Sim:
+      {percentual_bug_interno}%
+
+    CLASSIFICAÇÃO DA NOVA COLUNA "BUG"
+    Considerando todos os itens filtrados:
+    {classificacao_bug}
+
+    SPRINTS
+    Valores vazios foram desconsiderados somente nesta distribuição:
+    {sprints}
+
+    TOP 10 COMPONENTES
+    Um ticket com múltiplos componentes é contabilizado em cada componente:
+    {top_componentes}
+
+    TOP COMPONENTES POR TIPO DE ITEM
+    {componentes_por_tipo}
+
+    EVOLUÇÃO SEMANAL DOS ITENS
+    Últimas 12 semanas disponíveis dentro do período filtrado:
+    {evolucao_semanal}
+
+    AMOSTRA QUALITATIVA DE TICKETS
+    A amostra abaixo possui no máximo 80 registros.
+    Ela prioriza itens BUG = Sim, itens do tipo Bug
+    e tickets recentes.
+
+    A amostra serve para identificação qualitativa de temas.
+    Não deve ser usada sozinha para concluir frequência estatística.
+
+    {amostra_tickets}
+    """
+
+        return contexto
+
+
+    def gerar_analise_ia(
+        df_filtered
     ):
 
-        analise = (
-            gerar_analise_ia(
-                filtered_df
+        if df_filtered.empty:
+
+            return (
+                "Sem dados para análise IA."
+            )
+
+        api_key = obter_chave_openai()
+
+        if not api_key:
+
+            return (
+                "A chave OPENAI_API_KEY "
+                "não foi configurada."
+            )
+
+        contexto = (
+            preparar_contexto_retro_ia(
+                df_filtered
             )
         )
 
-    st.markdown(
-        analise
-    )
+        # ==============================
+        # Instruções permanentes da IA
+        # ==============================
+        instrucoes = """
+    Você atua como um Analista Sênior de Qualidade de Software,
+    Quality Engineering e melhoria contínua.
+
+    Sua função é auxiliar um Analista de Testes e Qualidade na
+    preparação de uma Sprint Retrospective.
+
+    Você receberá indicadores quantitativos e uma amostra de tickets
+    de um produto de software.
+
+    Sua análise deve ser adequada para apresentação em reunião com
+    QA, Desenvolvimento, Produto, Suporte e liderança técnica.
+
+    REGRAS IMPORTANTES
+
+    1. Trabalhe exclusivamente com os dados fornecidos.
+
+    2. Nunca invente números, causas, acontecimentos ou relações que
+    não sejam sustentadas pelos dados.
+
+    3. Diferencie claramente:
+       - fato observado;
+       - interpretação;
+       - hipótese que merece investigação.
+
+    4. Correlação não significa causa.
+    Não declare causa-raiz apenas porque determinado componente
+    possui mais bugs.
+
+    5. Quando uma informação não estiver disponível ou tiver baixa
+    cobertura, mencione essa limitação.
+
+    6. Não trate automaticamente "Teste de Bugs" como bug corrigido.
+    Apresente a relação entre Bugs e Teste de Bugs como um indicador,
+    a menos que os dados fornecidos comprovem outra interpretação.
+
+    7. Considere especialmente os seguintes sinais de qualidade:
+       - concentração de problemas em componentes;
+       - bugs não simulados em homologação;
+       - bugs associados a melhorias recentes;
+       - bugs captados internamente;
+       - itens classificados com BUG = Sim;
+       - crescimento ou redução dos problemas ao longo do tempo;
+       - recorrência de assuntos nos resumos dos tickets;
+       - concentração por Sprint;
+       - possíveis áreas de regressão;
+       - padrões entre Bugs, Tarefas, Análises e Teste de Bugs.
+
+    8. A amostra de tickets é qualitativa.
+    Não use a quantidade de ocorrências da amostra para substituir
+    as métricas agregadas.
+
+    9. Evite recomendações genéricas como:
+       "melhorar os testes",
+       "aumentar a cobertura"
+    ou
+       "ter mais atenção".
+
+    Sempre transforme recomendações em ações concretas e
+    mensuráveis.
+
+    10. Escreva em português do Brasil.
+
+    11. O texto deve parecer uma análise realizada por um
+    profissional de QA para uma Retrospective, não uma resposta
+    genérica de chatbot.
+
+    12. Sempre utilize números e percentuais disponíveis para
+    sustentar os principais argumentos.
+    """
+
+        # ==============================
+        # Solicitação específica
+        # ==============================
+        prompt = f"""
+    Prepare uma análise de qualidade para apresentação em uma
+    Sprint Retrospective utilizando os dados abaixo.
+
+    {contexto}
+
+    ESTRUTURA OBRIGATÓRIA DA RESPOSTA
+
+    ## 1. Resumo Executivo
+
+    Comece com 4 a 6 pontos realmente relevantes para a reunião.
+
+    Priorize:
+    - mudanças importantes;
+    - concentração de problemas;
+    - indicadores preocupantes;
+    - sinais positivos;
+    - assuntos que merecem discussão.
+
+    Sempre sustente os pontos com números quando possível.
+
+
+    ## 2. Panorama da Qualidade
+
+    Explique a composição dos itens no período.
+
+    Analise:
+    - Bugs;
+    - Teste de Bugs;
+    - Tarefas;
+    - Análises;
+    - Return Bug;
+    - Return Sub-task;
+    - outros tipos presentes.
+
+    Não apenas repita os números.
+    Explique o que a distribuição pode indicar sobre o período.
+
+
+    ## 3. Indicadores de Bugs
+
+    Avalie:
+
+    - quantidade de Bugs;
+    - relação Teste de Bugs / Bugs;
+    - BUG = Sim e BUG = Não;
+    - cobertura da classificação BUG;
+    - BUG Interno;
+    - Bug de melhoria recente;
+    - Simulado em homologação.
+
+    Destaque indicadores que merecem acompanhamento.
+
+
+    ## 4. Efetividade da Homologação e Risco de Escape
+
+    Analise especificamente os Bugs com:
+
+    Simulado em homologação = Não.
+
+    Discuta o que esse indicador pode significar para o processo
+    de QA.
+
+    Não declare falha de QA automaticamente.
+
+    Apresente possíveis hipóteses como:
+
+    - cenário não coberto;
+    - regressão indireta;
+    - diferença entre ambientes;
+    - combinação de configurações;
+    - integração externa;
+    - dados específicos;
+    - comportamento difícil de reproduzir.
+
+    Somente utilize essas possibilidades como hipóteses,
+    não como fatos.
+
+
+    ## 5. Impacto de Melhorias Recentes
+
+    Avalie os Bugs classificados como:
+
+    Bug de melhoria recente = Sim.
+
+    Analise se esse número sugere necessidade de:
+
+    - regressão direcionada;
+    - revisão de impacto;
+    - melhoria na estratégia de testes;
+    - validação de áreas relacionadas;
+    - acompanhamento pós-release.
+
+    Novamente, diferencie evidência de hipótese.
+
+
+    ## 6. Componentes com Maior Incidência
+
+    Analise o Top Componentes.
+
+    Para os componentes mais representativos:
+
+    - informe quantidade;
+    - compare sua participação;
+    - identifique se aparecem em diferentes tipos de item;
+    - indique possíveis áreas de atenção.
+
+    Considere corretamente que um ticket pode possuir
+    mais de um componente.
+
+
+    ## 7. Padrões Encontrados nos Tickets
+
+    Utilize os resumos dos tickets da amostra para procurar
+    temas qualitativos recorrentes.
+
+    Exemplos:
+
+    - WhatsApp;
+    - Chat;
+    - Email;
+    - Portal Cliente;
+    - Relatórios;
+    - automações;
+    - integrações;
+    - inventário;
+    - acesso remoto;
+    - IA;
+    - permissões;
+    - filtros;
+    - performance;
+    - regressões de interface.
+
+    Não fique limitado a essa lista.
+
+    Agrupe assuntos semelhantes quando fizer sentido.
+
+    Para cada padrão relevante informe:
+
+    Tema
+    Evidências observadas
+    Possível impacto
+    Hipótese para investigação
+
+
+    ## 8. Tendência Temporal
+
+    Analise a evolução semanal.
+
+    Identifique:
+
+    - crescimento;
+    - redução;
+    - picos;
+    - períodos atípicos;
+    - mudança na composição dos tipos de item.
+
+    Não invente explicações para os picos.
+
+    Quando houver um pico, indique quais perguntas devem ser
+    investigadas pela equipe.
+
+
+    ## 9. Pontos Positivos
+
+    Identifique também sinais positivos.
+
+    Por exemplo:
+
+    - redução de bugs;
+    - maior quantidade de problemas captados internamente;
+    - maior simulação em homologação;
+    - redução de regressões;
+    - estabilização de determinados componentes.
+
+    Só apresente um ponto positivo quando os dados sustentarem
+    essa interpretação.
+
+
+    ## 10. Riscos para a Próxima Sprint
+
+    Liste no máximo 5 riscos.
+
+    Para cada risco utilize:
+
+    **Risco:**
+    **Evidência:**
+    **Impacto possível:**
+    **O que acompanhar:**
+
+
+    ## 11. Recomendações para QA
+
+    Crie recomendações diretamente aplicáveis ao processo de
+    Qualidade.
+
+    Priorize ações como:
+
+    - regressão orientada pelos componentes mais incidentes;
+    - criação de cenários adicionais;
+    - melhoria de análise de impacto;
+    - automação de cenários recorrentes;
+    - revisão de cobertura;
+    - monitoramento de áreas instáveis;
+    - testes de integração;
+    - testes exploratórios;
+    - critérios de aceite;
+    - observabilidade.
+
+    Não recomende tudo.
+
+    Escolha somente as ações justificadas pelos dados.
+
+
+    ## 12. Plano de Ação Sugerido
+
+    Monte uma tabela Markdown:
+
+    | Prioridade | Ação | Evidência que motivou | Responsável sugerido | Métrica de acompanhamento |
+
+    Utilize prioridades:
+
+    Alta
+    Média
+    Baixa
+
+    O responsável deve ser um papel, não uma pessoa:
+
+    QA
+    Desenvolvimento
+    Produto
+    Suporte
+    DevOps
+    QA + Desenvolvimento
+    Produto + QA
+
+
+    ## 13. Métricas para acompanhar na próxima Sprint
+
+    Sugira entre 4 e 7 indicadores mensuráveis.
+
+    Dê preferência a métricas que possam ser comparadas entre
+    Sprints.
+
+    Exemplos:
+
+    - Bugs criados;
+    - Bugs não simulados em homologação;
+    - Bugs de melhoria recente;
+    - BUG Interno;
+    - distribuição por componente;
+    - Return Bugs;
+    - relação Teste de Bugs / Bug.
+
+
+    ## 14. Perguntas para levar à Retrospective
+
+    Crie entre 5 e 8 perguntas objetivas que o Analista de QA
+    possa fazer à equipe.
+
+    As perguntas devem surgir dos dados encontrados.
+
+    Evite perguntas genéricas.
+
+
+    ## 15. Conclusão para apresentação
+
+    Finalize com um texto de aproximadamente 1 a 2 minutos de fala.
+
+    Esse texto deve ser escrito como se o Analista de Qualidade
+    estivesse apresentando os resultados verbalmente durante a
+    Sprint Retrospective.
+
+    Use linguagem profissional, simples e objetiva.
+
+    Não diga que a análise foi produzida por IA.
+    """
+
+        try:
+
+            client = OpenAI(
+                api_key=api_key
+            )
+
+            response = (
+                client.responses.create(
+                    model=MODELO_IA,
+
+                    instructions=instrucoes,
+
+                    input=prompt,
+
+                    reasoning={
+                        "effort":
+                            REASONING_EFFORT
+                    },
+
+                    max_output_tokens=6000,
+
+                    # A análise é independente a cada execução.
+                    store=False
+                )
+            )
+
+            return (
+                response.output_text
+            )
+
+        except Exception as e:
+
+            return (
+                "Erro ao gerar análise IA: "
+                f"{e}"
+            )
+
+
+    # ==============================
+    # Execução da análise
+    # ==============================
+    if st.button(
+        "🔎 Gerar análise para Retrospective",
+        type="primary"
+    ):
+
+        with st.spinner(
+            "Analisando indicadores de qualidade, "
+            "tendências e padrões dos tickets..."
+        ):
+
+            analise = (
+                gerar_analise_ia(
+                    filtered_df
+                )
+            )
+
+        st.markdown(
+            analise
+        )
