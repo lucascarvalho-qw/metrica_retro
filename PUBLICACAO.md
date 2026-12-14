@@ -4,11 +4,10 @@ Esta aplicação é Streamlit e executa Python no servidor. A publicação deve 
 
 ## Preparação
 
-1. Revise os dados já versionados no Git antes de tornar o repositório público. O histórico atual inclui uma planilha `.xlsx`; adicionar `.gitignore` não apaga seu histórico.
-2. Use um repositório GitHub **novo e privado**, sem planilhas reais ou chaves. O pacote limpo está na pasta `publicacao-streamlit` deste projeto e contém apenas `dashboard_final.py`, `requirements.txt`, `.streamlit/config.toml` e `.gitignore`.
-3. Em [Streamlit Community Cloud](https://share.streamlit.io/), conecte o GitHub, crie um aplicativo a partir desse repositório e selecione `dashboard_final.py` na branch publicada.
-4. Em *Advanced settings* / *Secrets*, defina `OPENAI_API_KEY = "..."` para habilitar o botão de análise por IA. Nunca envie `.streamlit/secrets.toml` ao GitHub. A chave usada localmente pode permanecer no arquivo ignorado.
-5. Em *Settings > Sharing*, configure **This app is public and searchable** e compartilhe o endereço `https://<nome>.streamlit.app` gerado pelo serviço. A opção pública não exige login e pode ser encontrada por outras pessoas, inclusive fora da equipe. Não existe restrição real a “somente quem possui o link”.
+1. O repositório [lucascarvalho-qw/metrica_retro](https://github.com/lucascarvalho-qw/metrica_retro) está privado e não contém planilhas na versão atual. As planilhas enviadas antes permanecem no histórico do Git. Não torne o repositório público novamente sem revisar esse histórico.
+2. Em [Streamlit Community Cloud](https://share.streamlit.io/), conecte o GitHub com acesso ao repositório privado e crie um aplicativo a partir de `lucascarvalho-qw/metrica_retro`, branch `main`, arquivo `dashboard_final.py`.
+3. Em *Advanced settings* / *Secrets*, defina `OPENAI_API_KEY = "..."` para habilitar a análise por IA. Sem a chave, a dashboard abre com os demais recursos.
+4. Em *Settings > Sharing*, configure **This app is public and searchable** e compartilhe o endereço `https://<nome>.streamlit.app` gerado pelo serviço. A opção pública não exige login e pode ser encontrada por outras pessoas, inclusive fora da equipe. Não existe restrição real a “somente quem possui o link”. Nunca envie `.streamlit/secrets.toml` ao GitHub.
 
 O aplicativo abre com dados fictícios de exemplo até que alguém envie um Excel. A chave de IA será compartilhada entre todos os visitantes do aplicativo e cada execução do recurso poderá gerar custo de API; defina orçamento e permissões de uso conforme a política da empresa. Os dados usados na análise de IA são enviados à API configurada pelo código.
 
@@ -21,4 +20,4 @@ python -m streamlit run dashboard_final.py
 
 ## Atenção ao repositório existente
 
-O repositório local já possui uma planilha versionada e alterações não publicadas na dashboard. Não use um repositório público com dados internos. Caso o repositório atual já seja público, avalie com o responsável pelos dados o histórico que foi exposto e a necessidade de remover o arquivo do histórico e trocar quaisquer credenciais eventualmente publicadas.
+O repositório esteve público enquanto continha planilhas. Torná-lo privado agora restringe novos acessos, mas não desfaz cópias feitas antes. Se a política interna exigir remoção integral do histórico, revise isso com os responsáveis pelos dados.
