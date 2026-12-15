@@ -4,7 +4,8 @@ import plotly.express as px
 from io import BytesIO
 import openai
 from openai import OpenAI
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 import re
 import os
 from contextlib import nullcontext
@@ -35,14 +36,15 @@ TIPO_TAREFA = "Tarefa"
 # Configurações da página
 # ==============================
 st.set_page_config(
-    page_title="Dashboard Retrospective",
+    page_title="Painel de Retrospectiva",
     page_icon="🐛",
     layout="wide"
 )
 
-PREVIEW_MODE = os.getenv("DASHBOARD_VISUAL_PREVIEW") == "1"
+PREVIEW_MODE = os.getenv("DASHBOARD_VISUAL_PREVIEW", "1") == "1"
 if PREVIEW_MODE:
     from visual_theme import apply_theme, render_hero, render_section, style_chart
+    from st_rsuite import date_range_picker
     apply_theme()
 
 
@@ -55,7 +57,7 @@ def section_title(text):
 
 def dashboard_title(text):
     if PREVIEW_MODE:
-        render_hero(text, len(globals().get("df", [])))
+        render_hero(text)
     else:
         st.title(text)
 
@@ -197,6 +199,7 @@ def _normalizar_sprint_serie(s: pd.Series) -> pd.Series:
         "nan",
         "none",
         "null",
+        "undefined",
         "nat",
         "<na>"
     }
@@ -247,6 +250,7 @@ def _componentes_lista(s: pd.Series) -> pd.Series:
         "nan",
         "none",
         "null",
+        "undefined",
         "nat",
         "<na>"
     }
@@ -372,7 +376,7 @@ def aplicar_filtros(df: pd.DataFrame):
             f'Coluna obrigatória ausente: "{COL_TIPO}"'
         )
 
-        return df.iloc[0:0], 10, []
+        return df.iloc[0:0], 10, [], df.iloc[0:0]
 
     # ==============================
     # Tipo de item
@@ -387,7 +391,8 @@ def aplicar_filtros(df: pd.DataFrame):
         st.sidebar.multiselect(
             "Tipo de item",
             options=tipo_item_unique,
-            default=[]
+            default=[],
+            placeholder="Selecione os tipos de item"
         )
     )
 
@@ -412,7 +417,8 @@ def aplicar_filtros(df: pd.DataFrame):
         st.sidebar.multiselect(
             "Componentes",
             options=componentes_unique,
-            default=[]
+            default=[],
+            placeholder="Selecione os componentes"
         )
     )
 
@@ -435,13 +441,17 @@ def aplicar_filtros(df: pd.DataFrame):
         st.sidebar.multiselect(
             "Sprint Milvus",
             options=sprint_unique,
-            default=[]
+            default=[],
+            placeholder="Selecione as sprints"
         )
     )
 
     # ==============================
     # Período
     # ==============================
+    hoje = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+    periodo_inicial = (hoje - timedelta(days=29), hoje)
+
     if COL_CRIADO in df.columns:
 
         datas_validas = (
@@ -451,11 +461,7 @@ def aplicar_filtros(df: pd.DataFrame):
 
         if not datas_validas.empty:
 
-            min_date = (
-                datas_validas
-                .min()
-                .date()
-            )
+            min_date = min(datas_validas.min().date(), periodo_inicial[0])
 
             max_date = (
                 datas_validas
@@ -465,18 +471,18 @@ def aplicar_filtros(df: pd.DataFrame):
 
         else:
 
-            min_date = date.today()
-            max_date = date.today()
+            min_date = periodo_inicial[0]
+            max_date = hoje
 
     else:
 
-        min_date = date.today()
-        max_date = date.today()
+        min_date = periodo_inicial[0]
+        max_date = hoje
 
     max_date_picker = (
         max(
             max_date,
-            date.today()
+            hoje
         )
         +
         timedelta(
@@ -484,21 +490,33 @@ def aplicar_filtros(df: pd.DataFrame):
         )
     )
 
-    date_filter = (
-        st.sidebar.date_input(
-            "Período",
-            value=(
-                min_date,
-                max_date
-            ),
-            min_value=min_date,
-            max_value=max_date_picker,
-            format="DD/MM/YYYY"
+    if PREVIEW_MODE:
+        with st.sidebar:
+            date_filter = date_range_picker(
+                label="Período",
+                value=periodo_inicial,
+                min_date=min_date,
+                max_date=max_date_picker,
+                default_calendar_value=(hoje, hoje),
+                format="dd/MM/yyyy",
+                character=" até ",
+                locale="pt_BR",
+                ranges=[],
+                show_one_calendar=False,
+                placement="rightEnd",
+                block=True,
+                key="periodo_pt_br_30d",
+            )
+        if not date_filter or not all(date_filter):
+            date_filter = periodo_inicial
+    else:
+        date_filter = st.sidebar.date_input(
+            "Período", value=periodo_inicial,
+            min_value=min_date, max_value=max_date_picker, format="DD/MM/YYYY"
         )
-    )
 
     top_n = st.sidebar.slider(
-        "Top N Componentes",
+        "Quantidade de componentes no ranking" if PREVIEW_MODE else "Top N Componentes",
         5,
         20,
         10
@@ -552,19 +570,6 @@ def aplicar_filtros(df: pd.DataFrame):
         ]
 
     # ==============================
-    # Tipo
-    # ==============================
-    if tipo_item_filter:
-
-        filtered_df = filtered_df[
-            filtered_df[
-                COL_TIPO
-            ].isin(
-                tipo_item_filter
-            )
-        ]
-
-    # ==============================
     # Sprint
     # ==============================
     if (
@@ -596,6 +601,17 @@ def aplicar_filtros(df: pd.DataFrame):
                     for c in componentes_filter
                 )
             )
+        ]
+
+    # O resumo de Bug também considera Tarefas, sob os mesmos filtros gerais.
+    df_escopo = filtered_df.copy()
+
+    # ==============================
+    # Tipo
+    # ==============================
+    if tipo_item_filter:
+        filtered_df = filtered_df[
+            filtered_df[COL_TIPO].isin(tipo_item_filter)
         ]
 
     # ==============================
@@ -636,11 +652,13 @@ def aplicar_filtros(df: pd.DataFrame):
                         ] == "Sim"
                     )
                 ]
+                df_escopo = filtered_df.copy()
 
     return (
         filtered_df,
         top_n,
-        tipo_item_filter
+        tipo_item_filter,
+        df_escopo
     )
 
 
@@ -691,6 +709,7 @@ def preparar_derivados(
         ).tolist()
 
         for c in lst
+        if str(c).strip().lower() not in {"", "undefined", "nan", "none", "null"}
     ])
 
     df_comp = (
@@ -792,7 +811,9 @@ def preparar_derivados(
 
 def plotar_metricas(
     df,
-    show_bug_only: bool
+    show_bug_only: bool,
+    tipo_item_filter,
+    df_escopo
 ):
 
     section_title("📊 Visão Geral")
@@ -810,22 +831,26 @@ def plotar_metricas(
         else df.iloc[0:0]
     )
 
+    resumo_bug = calcular_resumo_bug(df, tipo_item_filter, df_escopo)
+    if resumo_bug is not None:
+        cards_bug, total_ajustado = resumo_bug
+        colunas = st.columns(len(cards_bug) + 2)
+        colunas[0].metric("Total de Itens", len(df))
+        for coluna, (rotulo, quantidade) in zip(colunas[1:-1], cards_bug):
+            coluna.metric(rotulo, quantidade)
+        colunas[-1].metric("Total ajustado", total_ajustado)
+    else:
+        st.metric("Total de Itens", len(df))
+
     if show_bug_only:
 
         (
-            col1,
             col2,
             col3,
             col4,
             col5,
             col6
-        ) = ([*st.columns(3), *st.columns(3)] if PREVIEW_MODE else st.columns(6))
-
-        # Total
-        col1.metric(
-            "📈 Total de Itens",
-            df.shape[0]
-        )
+        ) = ([*st.columns(3), *st.columns(2)] if PREVIEW_MODE else st.columns(5))
 
         # Média bugs/dia
         if (
@@ -948,64 +973,44 @@ def plotar_metricas(
                 0
             )
 
-    else:
-
-        col1 = st.columns(1)[0]
-
-        col1.metric(
-            "📈 Total de Itens",
-            df.shape[0]
-        )
-
-
 # ==============================
 # Cards da coluna BUG
 # ==============================
-def plotar_metricas_coluna_bug(
+def calcular_resumo_bug(
     df,
-    tipo_item_filter
+    tipo_item_filter,
+    df_escopo
 ):
 
     if tipo_item_filter not in ([TIPO_TAREFA], [TIPO_BUG]):
-        return
+        return None
 
     if COL_BUG not in df.columns:
-        return
-
-    serie_bug = (
-        df[
-            COL_BUG
-        ].copy()
-    )
-
-    # Apenas valores válidos
-    serie_bug = serie_bug[
-        serie_bug.isin(
-            [
-                "Sim",
-                "Não"
-            ]
-        )
-    ]
-
-    total_sim = int(
-        (
-            serie_bug
-            == "Sim"
-        ).sum()
-    )
-
-    total_nao = int(
-        (
-            serie_bug
-            == "Não"
-        ).sum()
-    )
+        return None
 
     if tipo_item_filter == [TIPO_TAREFA]:
-        st.metric("BUG = Sim", total_sim)
-    else:
-        st.metric("BUG = Não", total_nao)
+        total_sim_tarefa = int((df[COL_BUG] == "Sim").sum())
+        return [("BUG = Sim", total_sim_tarefa)], len(df) - total_sim_tarefa
+
+    total_nao_bug = int((df[COL_BUG] == "Não").sum())
+    tarefas = df_escopo[df_escopo[COL_TIPO] == TIPO_TAREFA]
+    total_sim_tarefa = int((tarefas[COL_BUG] == "Sim").sum())
+    return (
+        [("BUG = Não", total_nao_bug),
+         ("BUG = Sim (Tarefa)", total_sim_tarefa)],
+        len(df) - total_nao_bug + total_sim_tarefa,
+    )
+
+
+def calcular_fluxo_bug(df: pd.DataFrame):
+    """Compara os tipos no período filtrado, sem assumir status de correção."""
+    if COL_TIPO not in df.columns:
+        return 0, 0, None, 0
+    criados = int((df[COL_TIPO] == TIPO_BUG).sum())
+    testes = int((df[COL_TIPO] == TIPO_TESTE).sum())
+    percentual = round(testes / criados * 100, 1) if criados else None
+    diferenca = criados - testes
+    return criados, testes, percentual, diferenca
 
 
 def exportar_dados(
@@ -1253,7 +1258,8 @@ else:
 (
     filtered_df,
     top_n,
-    tipo_item_filter
+    tipo_item_filter,
+    df_escopo
 ) = aplicar_filtros(
     df
 )
@@ -1272,40 +1278,9 @@ show_bug_only = (
 
 
 show_tipo_item_pie = (
-
-    show_bug_only
-
-    or
-
-    (
-        set(
-            tipo_item_filter
-        )
-        ==
-        {
-            TIPO_RETURN_BUG,
-            TIPO_RETURN_SUBTASK
-        }
-    )
-
-    or
-
-    (
-        len(
-            tipo_item_filter
-        ) > 0
-
-        and
-
-        set(
-            tipo_item_filter
-        ).issubset(
-            {
-                TIPO_ANALISE,
-                TIPO_TAREFA
-            }
-        )
-    )
+    len(tipo_item_filter) > 1
+    and COL_TIPO in filtered_df.columns
+    and filtered_df[COL_TIPO].nunique() > 1
 )
 
 
@@ -1318,16 +1293,9 @@ with (overview_tab if PREVIEW_MODE else nullcontext()):
     # ==============================
     plotar_metricas(
         filtered_df,
-        show_bug_only
-    )
-
-
-    # ==============================
-    # Cards BUG Sim / Não
-    # ==============================
-    plotar_metricas_coluna_bug(
-        filtered_df,
-        tipo_item_filter
+        show_bug_only,
+        tipo_item_filter,
+        df_escopo
     )
 
 
@@ -1440,9 +1408,10 @@ with (overview_tab if PREVIEW_MODE else nullcontext()):
                     else 0
                 )
 
-                st.subheader(
-                    "📊 BUG Interno vs Total de Bugs"
-                )
+                if not PREVIEW_MODE:
+                    st.subheader(
+                        "📊 BUG Interno vs Total de Bugs"
+                    )
 
                 df_comp_interno = (
                     pd.DataFrame({
@@ -1486,20 +1455,27 @@ with (overview_tab if PREVIEW_MODE else nullcontext()):
                     use_container_width=True
                 )
 
-                st.metric(
-                    "BUG Interno (%)",
-                    f"{percentual_interno}%"
-                )
+                if PREVIEW_MODE:
+                    st.markdown(
+                        '<div class="dash-chart-summary">'
+                        f'<strong>{percentual_interno}%</strong>'
+                        f'<span>BUG interno · {int(total_interno)} de {total_itens} bugs</span>'
+                        '</div>', unsafe_allow_html=True
+                    )
+                else:
+                    st.metric(
+                        "BUG Interno (%)",
+                        f"{percentual_interno}%"
+                    )
 
-                st.info(
-                    f"Do total de itens "
-                    f"{total_itens}, "
-                    f"{int(total_interno)} "
-                    f"são BUGS captados "
-                    f"internamente "
-                    f"({percentual_interno}%)."
-                )
-
+                    st.info(
+                        f"Do total de itens "
+                        f"{total_itens}, "
+                        f"{int(total_interno)} "
+                        f"são BUGS captados "
+                        f"internamente "
+                        f"({percentual_interno}%)."
+                    )
 
     # ==============================
     # Top N Componentes
@@ -1527,6 +1503,11 @@ with (overview_tab if PREVIEW_MODE else nullcontext()):
         fig_comp.update_layout(
             template="plotly_white"
         )
+
+        if PREVIEW_MODE:
+            fig_comp.update_layout(
+                title_text="", xaxis_title_text="", yaxis_title_text=""
+            )
 
         dashboard_chart(
             fig_comp,
@@ -1575,124 +1556,46 @@ with (overview_tab if PREVIEW_MODE else nullcontext()):
 
 
     # ==============================
-    # Bugs Criados x Bugs Corrigidos
+    # Bugs criados x Testes de Bugs
     # ==============================
-    df_bug_teste = (
+    if {TIPO_BUG, TIPO_TESTE}.issubset(set(tipo_item_filter)):
+        criados, testes, percentual, diferenca = calcular_fluxo_bug(filtered_df)
 
-        filtered_df[
-            filtered_df[
-                COL_TIPO
-            ].isin(
-                [
-                    TIPO_BUG,
-                    TIPO_TESTE
-                ]
-            )
-        ]
-
-        if COL_TIPO
-        in filtered_df.columns
-
-        else
-        filtered_df.iloc[0:0]
-    )
-
-
-    if (
-        not df_bug_teste.empty
-        and
-        set(
-            [
-                TIPO_BUG,
-                TIPO_TESTE
-            ]
-        ).issubset(
-            df_bug_teste[
-                COL_TIPO
-            ].unique()
+        df_fluxo = pd.DataFrame({
+            "Categoria": ["Bugs criados", "Testes de Bugs"],
+            "Total": [criados, testes],
+        })
+        fig_fluxo = px.bar(
+            df_fluxo,
+            x="Categoria",
+            y="Total",
+            color="Categoria",
+            text="Total",
+            color_discrete_map={
+                "Bugs criados": "#db618c",
+                "Testes de Bugs": "#7147dc",
+            },
+            title="Bugs criados x Testes de Bugs",
+            labels={"Total": "Quantidade", "Categoria": ""},
         )
-    ):
+        fig_fluxo.update_traces(textposition="outside", cliponaxis=False)
+        fig_fluxo.update_layout(template="plotly_white", showlegend=False)
+        if PREVIEW_MODE:
+            fig_fluxo.update_layout(title_text="")
+        dashboard_chart(fig_fluxo, use_container_width=True)
 
-        total_bug = (
-            df_bug_teste[
-                df_bug_teste[
-                    COL_TIPO
-                ] == TIPO_BUG
-            ].shape[0]
+        col_criados, col_testes, col_percentual, col_diferenca = st.columns(4)
+        col_criados.metric("Bugs criados", criados)
+        col_testes.metric("Testes de Bugs", testes)
+        col_percentual.metric(
+            "Testes / Bugs criados",
+            f"{percentual:.1f}%" if percentual is not None else "N/A",
         )
-
-        total_teste = (
-            df_bug_teste[
-                df_bug_teste[
-                    COL_TIPO
-                ] == TIPO_TESTE
-            ].shape[0]
-        )
-
-        if total_bug > 0:
-
-            percentual = round(
-                (
-                    total_teste
-                    /
-                    total_bug
-                )
-                * 100,
-                2
-            )
-
-            df_percent = (
-                pd.DataFrame({
-                    "Categoria": [
-                        TIPO_BUG,
-                        TIPO_TESTE
-                    ],
-                    "Total": [
-                        total_bug,
-                        total_teste
-                    ]
-                })
-            )
-
-            fig_percent = px.pie(
-                df_percent,
-                names="Categoria",
-                values="Total",
-                color="Categoria",
-                color_discrete_map={
-                    TIPO_BUG: "red",
-                    TIPO_TESTE: "green"
-                },
-                title=(
-                    "Percentual entre "
-                    "Bugs Criados x "
-                    "Bugs Corrigidos"
-                ),
-                hover_data=["Total"]
-            )
-
-            fig_percent.update_layout(
-                template="plotly_white"
-            )
-
-            dashboard_chart(
-                fig_percent,
-                use_container_width=True
-            )
-
-            st.metric(
-                "Percentual entre "
-                "Bugs Criados x "
-                "Bugs Corrigidos",
-                f"{percentual}%"
-            )
-
-    else:
-
-        st.info(
-            "Sem dados suficientes para "
-            "calcular percentual de "
-            "Teste de Bugs sobre Bugs."
+        col_diferenca.metric("Diferença (criados − testes)", f"{diferenca:+d}")
+        st.caption(
+            "Teste de Bugs é uma aproximação das correções. A diferença compara "
+            "contagens do período; para medir a fila real são necessários o saldo "
+            "inicial e a confirmação de quais bugs foram corrigidos."
         )
 
 
